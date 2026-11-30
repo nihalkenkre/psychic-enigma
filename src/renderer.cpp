@@ -50,27 +50,27 @@ void Renderer_Create(SDL_Window* window)
 
 	surface_extent = Surface_Extent();
 
-	color_target = Allocator_CreateImage(
+	color_target = Allocator_Image_Create(
 		VK_FORMAT_R8G8B8A8_UNORM,
 		VkExtent3D{ .width = surface_extent.width, .height = surface_extent.height, .depth = 1 },
 		VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
 		"color target"
 	);
-	gui_target = Allocator_CreateImage(
+	gui_target = Allocator_Image_Create(
 		VK_FORMAT_R8G8B8A8_UNORM,
 		VkExtent3D{ .width = surface_extent.width, .height = surface_extent.height, .depth = 1 },
 		VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
 		"gui target"
 	);
 
-	final_image = Allocator_CreateImage(
+	final_image = Allocator_Image_Create(
 		VK_FORMAT_R8G8B8A8_UNORM,
 		VkExtent3D{ .width = surface_extent.width, .height = surface_extent.height, .depth = 1 },
 		VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
 		"final image"
 	);
 
-	depth_image = Allocator_CreateImage(
+	depth_image = Allocator_Image_Create(
 		VK_FORMAT_D32_SFLOAT,
 		VkExtent3D{ .width = surface_extent.width, .height = surface_extent.height, .depth = 1 },
 		VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
@@ -79,7 +79,7 @@ void Renderer_Create(SDL_Window* window)
 
 	Task_Create(renderer_task, Device_Graphics_Queue(), PhysicalDeviceData_GraphicsQueueFamilyIndex(), Swapchain_MaxFramesInFlight(), "renderer task");
 	Task_AddImages_Create();
-	SceneGraph_Create();
+	SceneGraph_Create(renderer_task);
 }
 
 void Renderer_OnWindowResized()
@@ -109,34 +109,34 @@ void Renderer_OnWindowResized()
 	Surface_PopulateData();
 	Swapchain_Create();
 
-	Allocator_DestroyImage(depth_image);
+	Allocator_Image_Destroy(depth_image);
 	surface_extent = Surface_Extent();
-	depth_image = Allocator_CreateImage(
+	depth_image = Allocator_Image_Create(
 		VK_FORMAT_D32_SFLOAT,
 		VkExtent3D{ .width = surface_extent.width, .height = surface_extent.height, .depth = 1 },
 		VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
 		"depth image"
 	);
 
-	Allocator_DestroyImage(color_target);
+	Allocator_Image_Destroy(color_target);
 	surface_extent = Surface_Extent();
-	color_target = Allocator_CreateImage(
+	color_target = Allocator_Image_Create(
 		VK_FORMAT_R8G8B8A8_UNORM,
 		VkExtent3D{ .width = surface_extent.width, .height = surface_extent.height, .depth = 1 },
 		VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
 		"color target"
 	);
 
-	Allocator_DestroyImage(gui_target);
-	gui_target = Allocator_CreateImage(
+	Allocator_Image_Destroy(gui_target);
+	gui_target = Allocator_Image_Create(
 		VK_FORMAT_R8G8B8A8_UNORM,
 		VkExtent3D{ .width = surface_extent.width, .height = surface_extent.height, .depth = 1 },
 		VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
 		"gui target"
 	);
 
-	Allocator_DestroyImage(final_image);
-	final_image = Allocator_CreateImage(
+	Allocator_Image_Destroy(final_image);
+	final_image = Allocator_Image_Create(
 		VK_FORMAT_R8G8B8A8_UNORM,
 		VkExtent3D{ .width = surface_extent.width, .height = surface_extent.height, .depth = 1 },
 		VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
@@ -171,6 +171,7 @@ static int GraphicsThread(void* ptr)
 		SDL_UnlockMutex(graphics_mut);
 
 		GraphicsTask_NextFrame();
+		Swapchain_NextFrame();
 
 		SDL_Delay(16);
 	}
@@ -266,10 +267,10 @@ void Renderer_Destroy()
 
 	VK_CHECK("wait device", vkDeviceWaitIdle(Device_Device()));
 
-	Allocator_DestroyImage(depth_image);
-	Allocator_DestroyImage(final_image);
-	Allocator_DestroyImage(gui_target);
-	Allocator_DestroyImage(color_target);
+	Allocator_Image_Destroy(depth_image);
+	Allocator_Image_Destroy(final_image);
+	Allocator_Image_Destroy(gui_target);
+	Allocator_Image_Destroy(color_target);
 
 	Task_AddImages_Destroy();
 	Task_Destroy(renderer_task);

@@ -136,7 +136,7 @@ void ComputeTask_AddImages_Create(const std::vector<Image>& color_targets, const
 			desc_heap_props.minResourceHeapReservedRange
 		);
 
-		add_images.desc_heap.buffer = Allocator_CreateBuffer(
+		add_images.desc_heap.buffer = Allocator_Buffer_Create(
 			total_heap_size, VK_BUFFER_USAGE_DESCRIPTOR_HEAP_BIT_EXT,
 			VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
 			"add images descriptor heap"
@@ -284,7 +284,7 @@ void ComputeTask_AddImages()
 void ComputeTask_AddImages_Destroy()
 {
 	vkDestroyPipeline(Device_Device(), add_images.pipeline, nullptr);
-	Allocator_DestroyBuffer(add_images.desc_heap.buffer);
+	Allocator_Buffer_Destroy(add_images.desc_heap.buffer);
 }
 
 void ComputeTask_CopyImageToSwapchain_Create()
@@ -329,7 +329,7 @@ void ComputeTask_CopyImageToSwapchain_Create()
 	if (descriptor_mode == EDescriptorMode::DescHeap)
 	{
 		VkPhysicalDeviceDescriptorHeapPropertiesEXT desc_heap_props = PhysicalDeviceData_DescHeapProps();
-		copy_image_to_swapchain.desc_heap.buffer = Allocator_CreateBuffer(
+		copy_image_to_swapchain.desc_heap.buffer = Allocator_Buffer_Create(
 			max(2 * ALIGNED_SIZE(desc_heap_props.imageDescriptorSize, desc_heap_props.imageDescriptorAlignment), desc_heap_props.minResourceHeapReservedRange),
 			VK_BUFFER_USAGE_DESCRIPTOR_HEAP_BIT_EXT,
 			VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
@@ -375,7 +375,7 @@ void ComputeTask_CopyImageToSwapchain(const VkImage src_image)
 	if (descriptor_mode == EDescriptorMode::DescHeap)
 	{
 		VkPhysicalDeviceDescriptorHeapPropertiesEXT desc_heap_props = PhysicalDeviceData_DescHeapProps();
-		copy_image_to_swapchain.desc_heap.buffer = Allocator_CreateBuffer(
+		copy_image_to_swapchain.desc_heap.buffer = Allocator_Buffer_Create(
 			ALIGNED_SIZE(max(2 * ALIGNED_SIZE(desc_heap_props.imageDescriptorSize, desc_heap_props.imageDescriptorAlignment), desc_heap_props.minResourceHeapReservedRange), desc_heap_props.imageDescriptorAlignment),
 			VK_BUFFER_USAGE_DESCRIPTOR_HEAP_BIT_EXT,
 			VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
@@ -504,7 +504,7 @@ void ComputeTask_CopyImageToSwapchain(const VkImage src_image)
 void ComputeTask_CopyImageToSwapchain_Destroy()
 {
 	vkDestroyPipeline(Device_Device(), copy_image_to_swapchain.pipeline, nullptr);
-	Allocator_DestroyBuffer(copy_image_to_swapchain.desc_heap.buffer);
+	Allocator_Buffer_Destroy(copy_image_to_swapchain.desc_heap.buffer);
 }
 
 void ComputeTask_Create(uint32_t max_frames_in_flight)

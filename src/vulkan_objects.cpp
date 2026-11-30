@@ -707,7 +707,7 @@ void Allocator_Create()
 	VK_CHECK("create allocator", vmaCreateAllocator(&allocator_create_info, &allocator));
 }
 
-Image Allocator_CreateImage(const VkFormat format, const VkExtent3D& extent, const VkImageUsageFlags usage, const std::string& name)
+Image Allocator_Image_Create(const VkFormat format, const VkExtent3D& extent, const VkImageUsageFlags usage, const std::string& name)
 {
 	const uint32_t queue_family_indices[] = { physical_device_data.graphics_queue_family_index, physical_device_data.compute_queue_family_index, physical_device_data.transfer_queue_family_index };
 
@@ -843,7 +843,7 @@ Image Allocator_CreateImage(const VkFormat format, const VkExtent3D& extent, con
 	return image;
 }
 
-void Allocator_DestroyImage(Image image)
+void Allocator_Image_Destroy(Image image)
 {
 	if (device != VK_NULL_HANDLE)
 	{
@@ -864,7 +864,7 @@ void Allocator_DestroyImage(Image image)
 	}
 }
 
-Buffer Allocator_CreateBuffer(const VkDeviceSize size, const VkBufferUsageFlags usage, const VmaAllocationCreateFlags flags, const std::string& name)
+Buffer Allocator_Buffer_Create(const VkDeviceSize size, const VkBufferUsageFlags usage, const VmaAllocationCreateFlags flags, const std::string& name)
 {
 	Buffer buffer = {};
 
@@ -895,7 +895,7 @@ Buffer Allocator_CreateBuffer(const VkDeviceSize size, const VkBufferUsageFlags 
 	return buffer;
 }
 
-void Allocator_DestroyBuffer(Buffer buffer)
+void Allocator_Buffer_Destroy(Buffer buffer)
 {
 	if (device != VK_NULL_HANDLE)
 	{

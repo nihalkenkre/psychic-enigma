@@ -61,11 +61,11 @@ void Swapchain_NextFrame();
 void Swapchain_Destroy();
 
 void Allocator_Create();
-Image Allocator_CreateImage(const VkFormat format, const VkExtent3D& extent, const VkImageUsageFlags usage, const std::string& name);
-void Allocator_DestroyImage(Image image);
+Image Allocator_Image_Create(const VkFormat format, const VkExtent3D& extent, const VkImageUsageFlags usage, const std::string& name);
+void Allocator_Image_Destroy(Image image);
 
-Buffer Allocator_CreateBuffer(const VkDeviceSize size, const VkBufferUsageFlags usage, const VmaAllocationCreateFlags flags, const std::string& name);
-void Allocator_DestroyBuffer(Buffer buffer);
+Buffer Allocator_Buffer_Create(const VkDeviceSize size, const VkBufferUsageFlags usage, const VmaAllocationCreateFlags flags, const std::string& name);
+void Allocator_Buffer_Destroy(Buffer buffer);
 void Allocator_Destroy();
 
 VkShaderModule ShaderModule_Create(const std::string& path);

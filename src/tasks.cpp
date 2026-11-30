@@ -52,7 +52,7 @@ namespace
 			DescBuffer desc_buffer;
 			//DescIndexing desc_indexing;
 		};
-	
+
 		uint8_t max_color_targets = 10;
 	};
 
@@ -62,29 +62,29 @@ namespace
 		{
 			VkDeviceAddress uniform_buffer_ptr;
 		};
-	
+
 		struct ComputePushConstantRange {
 			VkDeviceAddress position_data_ptr;
 			VkDeviceAddress vertices_data_ptr;
 			VkDeviceAddress triangles_data_ptr;
 			uint32_t triangle_count;
 		};
-	
-		struct CubeData	{
+
+		struct CubeData {
 		};
-	
+
 		struct SphereData {
 		};
-		
+
 		struct DescBuffer {
 			Buffer buffer;
 			VkPipelineLayout pipeline_layout;
 		};
-		
+
 		struct PipelineData
 		{
-			VkPipeline pipeline;	
-			
+			VkPipeline pipeline;
+
 			union
 			{
 				DescBuffer desc_buffer;
@@ -93,7 +93,7 @@ namespace
 
 		PipelineData graphics_pipeline_data;
 		PipelineData compute_pipeline_data;
-	
+
 		// positions, vertices(normals, tangents, uvs), indices
 		Buffer cube_buffer;
 		Buffer sphere_buffer;
@@ -163,161 +163,6 @@ void Task_Create(Task& task, VkQueue queue, const uint32_t queue_family_index, c
 	}
 }
 
-// void Task_BasicShapeNodesGraphicsPipeline_Create()
-// {
-// 	VkShaderModule vertex_shader_module = Task_ShaderModule_Create("shaders\\glsl\\basic_shapes_node.vert.glsl.spv");	
-// 	VkShaderModule fragment_shader_module = Task_ShaderModule_Create("shaders\\glsl\\basic_shapes_node.frag.glsl.spv");	
-//
-// 	VkDevice device = Device_Device();
-// 	
-// 	vkDestroyShaderModule(device, vertex_shader_module, nullptr);
-// 	vkDestroyShaderModule(device, fragment_shader_module, nullptr);
-// 	
-// 	if (descriptor_mode == EDescriptorMode::DescHeap)
-// 	{
-// 		
-// 	}
-// 	else if (descriptor_mode == EDescriptorMode::DescBuffer)
-// 	{
-// 		constexpr VkPushConstantRange pc_rng = {
-// 			.stageFlags =  VK_SHADER_STAGE_VERTEX_BIT,
-// 			.size = sizeof(BasicShapesNode::GraphicsPushConstantRange)
-// 		};
-//
-// 		const VkPipelineLayoutCreateInfo gfx_pl_ci = {
-// 			.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-// 			.pNext = nullptr,
-// 			.flags = 0,
-// 			.setLayoutCount = 0,
-// 			.pSetLayouts = nullptr,
-// 			.pushConstantRangeCount = 1,
-// 			.pPushConstantRanges = &pc_rng,
-// 		};
-//
-// 		VK_CHECK("create basic shapes node graphics pipeline layout", vkCreatePipelineLayout(device, &gfx_pl_ci, nullptr, &basic_shapes_node.graphics_pipeline_layout));
-// 	}
-// 	else if (descriptor_mode == EDescriptorMode::DescIndex)
-// 	{
-// 		
-// 	}
-// 	
-// 	const VkPipelineShaderStageCreateInfo stages[] = {
-// 		{
-// 			.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-// 			.stage = VK_SHADER_STAGE_VERTEX_BIT,
-// 			.module = vertex_shader_module,
-// 			.pName = "main",
-// 		},
-// 		{
-// 			.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-// 			.stage = VK_SHADER_STAGE_FRAGMENT_BIT,
-// 			.module = fragment_shader_module,
-// 			.pName = "main",
-// 		}
-// 	};
-// 	
-// 	constexpr VkVertexInputBindingDescription ibds[] = {
-// 	{
-// 			.binding = 0,
-// 			.inputRate = VK_VERTEX_INPUT_RATE_VERTEX,
-// 		}
-// 	};
-// 	
-// 	constexpr VkVertexInputAttributeDescription viads[] = {
-// 		{
-// 			.location = 0,
-// 			.binding = 0,
-// 			.format = VK_FORMAT_A1B5G5R5_UNORM_PACK16,
-// 			.offset = 0,
-// 		}	
-// 	};
-// 	
-// 	const VkPipelineVertexInputStateCreateInfo vias = {
-// 		.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-// 		.vertexBindingDescriptionCount =_countof(ibds) ,
-// 		.pVertexBindingDescriptions = ibds,
-// 		.vertexAttributeDescriptionCount = _countof(viads),
-// 		.pVertexAttributeDescriptions = viads,
-// 	};
-//
-// 	constexpr  VkPipelineInputAssemblyStateCreateInfo ias = {
-// 		.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
-// 		.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-// 	};
-// 	
-// 	constexpr VkPipelineRasterizationStateCreateInfo rs = {
-// 		.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
-// 		.rasterizerDiscardEnable = VK_TRUE,
-// 		.polygonMode = VK_POLYGON_MODE_FILL,
-// 		.cullMode = VK_CULL_MODE_BACK_BIT,
-// 		.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE,
-// 		.lineWidth = 1.f,
-// 	};
-// 	
-// 	constexpr  VkPipelineMultisampleStateCreateInfo ms = {
-// 		.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
-// 		.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
-// 	};
-// 	
-// 	constexpr  VkPipelineDepthStencilStateCreateInfo dss = {
-// 		.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
-// 		.depthTestEnable = VK_TRUE,
-// 		.depthWriteEnable = VK_TRUE,
-// 		.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL,
-// 		.minDepthBounds = 0.f,
-// 		.maxDepthBounds = 1.f,
-// 	};
-// 	
-// 	constexpr  VkDynamicState dynamic_states[] = {
-// 		VK_DYNAMIC_STATE_VIEWPORT,
-// 		VK_DYNAMIC_STATE_SCISSOR,
-// 	};	
-// 	
-// 	const VkPipelineDynamicStateCreateInfo ds = {
-// 		.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
-// 		.dynamicStateCount = _countof(dynamic_states),
-// 		.pDynamicStates = dynamic_states
-// 	};
-// 	
-// 	const VkGraphicsPipelineCreateInfo gfx_p_ci = {
-// 		.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
-// 		.stageCount = _countof(stages),
-// 		.pStages = stages,
-// 		.pVertexInputState = &vias,
-// 		.pInputAssemblyState = &ias,
-// 		.pRasterizationState = &rs,
-// 		.pMultisampleState = &ms,
-// 		.pDepthStencilState = &dss,
-// 		.pDynamicState = &ds,
-// 		.layout = basic_shapes_node.graphics_pipeline_data.desc_buffer.pipeline_layout
-// 	};
-// 	
-// 	VK_CHECK("create basic shapes node graphics pipeline", vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &gfx_p_ci, nullptr, &basic_shapes_node.graphics_pipeline_data.pipeline));
-// 	
-// #ifdef _DEBUG
-// 	Utils_SetObjectName(device, VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64_t>(basic_shapes_node.graphics_pipeline_data.pipeline), "BasicShapesNode graphics pipeline");
-// #endif
-// }
-//
-// void Task_BasicShapeNodesComputePipeline_Create()
-// {
-// 	VkShaderModule compute_shader = Task_ShaderModule_Create("shaders\\glsl\\basic_shapes_node.comp.glsl.spv");
-//
-// 	VkDevice device = Device_Device();
-//
-// 	vkDestroyShaderModule(device, compute_shader, nullptr);
-// 	
-// #ifdef _DEBUG
-// 	Utils_SetObjectName(device, VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64_t>(basic_shapes_node.compute_pipeline_data.pipeline), "BasicShapesNode pipeline");
-// #endif
-// }
-
-// void Task_BasicShapesNode_Create()
-// {
-// 	Task_BasicShapeNodesComputePipeline_Create();
-// 	Task_BasicShapeNodesGraphicsPipeline_Create();
-// }
-//
 void Task_AddImages_Create()
 {
 	const VkDevice device = Device_Device();
@@ -363,7 +208,7 @@ void Task_AddImages_Create()
 			desc_heap_props.minResourceHeapReservedRange
 		);
 
-		add_images.desc_heap.buffer = Allocator_CreateBuffer(
+		add_images.desc_heap.buffer = Allocator_Buffer_Create(
 			total_heap_size, VK_BUFFER_USAGE_DESCRIPTOR_HEAP_BIT_EXT,
 			VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
 			"add images descriptor heap"
@@ -445,19 +290,19 @@ void Task_AddImages_Create()
 		vkGetDescriptorSetLayoutBindingOffsetEXT(device, add_images.desc_buffer.desc_set_layout, 2, &binding_2_offset);
 
 		add_images.desc_buffer.desc_binding_offsets = { binding_0_offset, binding_1_offset, binding_2_offset };
-		add_images.desc_buffer.buffer = Allocator_CreateBuffer(
+		add_images.desc_buffer.buffer = Allocator_Buffer_Create(
 			desc_set_layout_size,
 			VK_BUFFER_USAGE_RESOURCE_DESCRIPTOR_BUFFER_BIT_EXT,
 			VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
 			"AddImages desc buffer"
 		);
 #ifdef _DEBUG
-	Utils_SetObjectName(device, VK_OBJECT_TYPE_PIPELINE_LAYOUT, reinterpret_cast<uint64_t>(add_images.desc_buffer.pipeline_layout), "AddImages pipeline layout");
+		Utils_SetObjectName(device, VK_OBJECT_TYPE_PIPELINE_LAYOUT, reinterpret_cast<uint64_t>(add_images.desc_buffer.pipeline_layout), "AddImages pipeline layout");
 #endif
 	}
 
 	vkDestroyShaderModule(device, shader_module, nullptr);
-	
+
 #ifdef _DEBUG
 	Utils_SetObjectName(device, VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64_t>(add_images.pipeline), "AddImages pipeline");
 #endif
@@ -529,7 +374,7 @@ void Task_BeginRenderPass(const Task& task, const std::vector<Image>& color_targ
 
 	std::vector<VkRenderingAttachmentInfo> color_attachments;
 	color_attachments.reserve(color_targets.size());
-	
+
 	for (const auto& color_target : color_targets)
 	{
 		color_attachments.push_back(
@@ -876,6 +721,25 @@ void Task_ChangeImageLayout(const Task& task, VkImage image, VkImageLayout old_l
 	vkCmdPipelineBarrier2(Task_CommandBuffer(task), &dependency_info);
 }
 
+void Task_CopyBufferToBuffer(const Task& task, const Buffer src_buffer, const Buffer dst_buffer)
+{
+	const VkBufferCopy2 regions[] = {
+		{
+			.sType = VK_STRUCTURE_TYPE_BUFFER_COPY_2,
+			.size = src_buffer.allocation_info.allocationInfo.size,
+		}
+	};
+
+	const VkCopyBufferInfo2 buffer_info = {
+		.sType = VK_STRUCTURE_TYPE_COPY_BUFFER_INFO_2,
+		.srcBuffer = src_buffer.buffer,
+		.dstBuffer = dst_buffer.buffer,
+		.regionCount = _countof(regions),
+		.pRegions = regions,
+	};
+	vkCmdCopyBuffer2(Task_CommandBuffer(task), &buffer_info);
+}
+
 void Task_End(const Task& task)
 {
 	Task_ChangeImageLayout(
@@ -985,11 +849,11 @@ void Task_AddImages_Destroy()
 
 	if (descriptor_mode == EDescriptorMode::DescHeap)
 	{
-		Allocator_DestroyBuffer(add_images.desc_heap.buffer);
+		Allocator_Buffer_Destroy(add_images.desc_heap.buffer);
 	}
 	else if (descriptor_mode == EDescriptorMode::DescBuffer)
 	{
-		Allocator_DestroyBuffer(add_images.desc_heap.buffer);
+		Allocator_Buffer_Destroy(add_images.desc_heap.buffer);
 
 		vkDestroyDescriptorSetLayout(device, add_images.desc_buffer.desc_set_layout, nullptr);
 		vkDestroyPipelineLayout(device, add_images.desc_buffer.pipeline_layout, nullptr);

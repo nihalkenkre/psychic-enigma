@@ -19,14 +19,13 @@ struct Task {
 };
 
 void Task_Create(Task& task, VkQueue queue, const uint32_t queue_family_index, const uint32_t max_frames_in_flight, const std::string& name);
-void Task_BasicShapesNode_Create();
 void Task_AddImages_Create();
 VkCommandBuffer Task_CommandBuffer(const Task& task);
 VkSemaphore Task_Semaphore(const Task& task);
 uint64_t& Task_SemaphoreValue(Task& task);
 void Task_Begin(Task& task);
 void Task_BeginRenderPass(const Task& task, const std::vector<Image>& color_targets, const Image& depth_target, const VkRect2D render_area);
-	void Task_RenderSceneGraph(const Task& task);
+void Task_RenderSceneGraph(const Task& task);
 void Task_EndRenderPass(const Task& task);
 void Task_BeginGUIRenderPass(const Task& task, const Image& gui_target, const VkRect2D render_area);
 void Task_RenderGUI(const Task& task);
@@ -40,10 +39,10 @@ void Task_ChangeImageLayout(
 	VkPipelineStageFlags2 src_stage_mask, VkAccessFlags2 src_access_mask,
 	VkPipelineStageFlags2 dst_stage_mask, VkAccessFlags2 dst_access_mask
 );
+void Task_CopyBufferToBuffer(const Task& task, const Buffer src_buffer, const Buffer dst_buffer);
 void Task_End(const Task& task);
 void Task_Submit(Task& task, std::vector<VkSemaphoreSubmitInfo> wait_sem_infos, std::vector<VkSemaphoreSubmitInfo> sig_sem_infos);
 void Task_Present(Task& task);
 void Task_NextFrame(Task& task);
-void Task_BasicShapesNode_Destroy();
 void Task_AddImages_Destroy();
 void Task_Destroy(const Task& task);

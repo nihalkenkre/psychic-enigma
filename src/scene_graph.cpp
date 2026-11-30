@@ -1,9 +1,12 @@
 #include "scene_graph.hpp"
+
+#include <format>
+
 #include "vulkan_objects.hpp"
 #include "utils.hpp"
+#include "tasks.hpp"
 
 #include <vector>
-#include <array>
 #include <imgui.h>
 #include <imnodes.h>
 #include <vulkan/vulkan_core.h>
@@ -49,7 +52,7 @@ namespace
 			Vertex{.position = {-0.5f, -0.5f, -0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {0.0f, 0.0f}},
 			Vertex{.position = {0.5f, -0.5f, -0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {1.0f, 0.0f}},
 			Vertex{.position = {0.5f, -0.5f, 0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {1.0f, 1.0f}},
-			Vertex{.position = {-0.5f, -0.5f, 0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {0.0f, 1.0f}}};
+			Vertex{.position = {-0.5f, -0.5f, 0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {0.0f, 1.0f}} };
 
 		std::vector<uint32_t> indices = {
 			0, 1, 2, 2, 3, 0,
@@ -59,6 +62,11 @@ namespace
 			16, 17, 18, 18, 19, 16,
 			20, 21, 22, 22, 23, 20
 		};
+	};
+
+	struct SphereData
+	{
+
 	};
 
 	struct BasicShapesNodeVulkanObjects
@@ -116,6 +124,8 @@ namespace
 			};
 		};
 
+		Buffer cube_vertex_buffer;
+		Buffer cube_index_buffer;
 		GraphicsPipelineData graphics_pipeline_data;
 		ComputePipelineData compute_pipeline_data;
 	};
@@ -126,10 +136,11 @@ namespace
 		int node_id;
 		int input_attr_id;
 		int output_attr_id;
-		std::vector<const char *> shape_names;
+		std::vector<const char*> shape_names;
 		size_t selected_idx;
 	};
 
+	CubeData cube_data;
 	BasicShapesNodeVulkanObjects bsn_vo;
 	std::vector<BasicShapesNode> basic_shape_nodes;
 	std::pair<int, int> links;
@@ -201,15 +212,15 @@ void SceneGraph_BasicShapesNode_GraphicsPipeline_Create()
 		},
 		{
 			.location = 1,
-		 	.binding = 0,
-		 	.format = VK_FORMAT_R32G32B32_SFLOAT,
-		 	.offset = sizeof(vec3)
+			.binding = 0,
+			.format = VK_FORMAT_R32G32B32_SFLOAT,
+			.offset = sizeof(vec3)
 		},
 		{
 			.location = 2,
-		 	.binding = 0,
-		 	.format = VK_FORMAT_R32G32_SFLOAT,
-		 	.offset = sizeof(vec3) + sizeof(vec3)
+			.binding = 0,
+			.format = VK_FORMAT_R32G32_SFLOAT,
+			.offset = sizeof(vec3) + sizeof(vec3)
 		}
 	};
 
@@ -275,8 +286,39 @@ void SceneGraph_BasicShapesNode_GraphicsPipeline_Create()
 		.pDynamicStates = dynamic_states
 	};
 
+	VkFormat formats[] = {
+		VK_FORMAT_R8G8B8A8_UNORM
+	};
+
+	const VkPipelineRenderingCreateInfo ri = {
+		.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+		.colorAttachmentCount = _countof(formats),
+		.pColorAttachmentFormats = formats,
+		.depthAttachmentFormat = VK_FORMAT_D32_SFLOAT,
+	};
+
+	const VkPipelineColorBlendAttachmentState cbas[] = {
+		{
+			.blendEnable = VK_TRUE,
+			.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_COLOR,
+			.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR,
+			.colorBlendOp = VK_BLEND_OP_ADD,
+			.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE,
+			.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO,
+			.alphaBlendOp = VK_BLEND_OP_ADD,
+			.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
+		}
+	};
+
+	VkPipelineColorBlendStateCreateInfo cb = {
+		.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
+		.attachmentCount = _countof(cbas),
+		.pAttachments = cbas,
+	};
+
 	const VkGraphicsPipelineCreateInfo gfx_p_ci = {
 		.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
+		.pNext = &ri,
 		.stageCount = _countof(stages),
 		.pStages = stages,
 		.pVertexInputState = &vias,
@@ -285,6 +327,7 @@ void SceneGraph_BasicShapesNode_GraphicsPipeline_Create()
 		.pRasterizationState = &rs,
 		.pMultisampleState = &ms,
 		.pDepthStencilState = &dss,
+		.pColorBlendState = &cb,
 		.pDynamicState = &ds,
 		.layout = bsn_vo.graphics_pipeline_data.desc_buffer.pipeline_layout
 	};
@@ -299,42 +342,93 @@ void SceneGraph_BasicShapesNode_GraphicsPipeline_Create()
 	vkDestroyShaderModule(device, fragment_shader_module, nullptr);
 }
 
-void SceneGraph_Create()
+void SceneGraph_BasicShapesNode_CubeBuffer_Create(Task& task)
+{
+	Buffer staging_cube_vertex_buffer = Allocator_Buffer_Create(
+		(cube_data.vertices.size() * sizeof(Vertex)),
+		VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+		VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
+		"Cube vertex buffer staging"
+	);
+	bsn_vo.cube_vertex_buffer = Allocator_Buffer_Create(
+		(cube_data.vertices.size() * sizeof(Vertex)),
+		VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+		0,
+		"Cube vertex Buffer"
+	);
+	std::memcpy(
+		staging_cube_vertex_buffer.allocation_info.allocationInfo.pMappedData,
+		cube_data.vertices.data(),
+		cube_data.vertices.size() * sizeof(Vertex)
+	);
+
+	Buffer staging_cube_index_buffer = Allocator_Buffer_Create(
+		(cube_data.indices.size() * sizeof(uint32_t)),
+		VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+		VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
+		"Cube index buffer staging"
+	);
+	bsn_vo.cube_index_buffer = Allocator_Buffer_Create(
+		(cube_data.indices.size() * sizeof(uint32_t)),
+		VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+		0,
+		"Cube index Buffer"
+	);
+
+	std::memcpy(
+		staging_cube_index_buffer.allocation_info.allocationInfo.pMappedData,
+		cube_data.indices.data(),
+		cube_data.indices.size() * sizeof(uint32_t)
+	);
+
+	Task_Begin(task);
+	Task_CopyBufferToBuffer(task, staging_cube_vertex_buffer, bsn_vo.cube_vertex_buffer);
+	Task_CopyBufferToBuffer(task, staging_cube_index_buffer, bsn_vo.cube_index_buffer);
+	Task_End(task);
+	Task_Submit(task, {}, {});
+
+	const VkSemaphore semaphores[] = {
+		Task_Semaphore(task),
+	};
+
+	const uint64_t values[] = {
+		Task_SemaphoreValue(task)
+	};
+
+	const VkSemaphoreWaitInfo wait_info = {
+		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO,
+		.semaphoreCount = _countof(semaphores),
+		.pSemaphores = semaphores,
+		.pValues = values
+	};
+	vkWaitSemaphores(Device_Device(), &wait_info, UINT64_MAX);
+
+	Allocator_Buffer_Destroy(staging_cube_vertex_buffer);
+};
+
+void SceneGraph_Create(Task& task)
 {
 	SceneGraph_BasicShapesNode_GraphicsPipeline_Create();
-}
-
-BasicShapesNode SceneGraph_BasicShapesNode_Create(ImVec2 position)
-{
-	BasicShapesNode bsn = {
-		.position = position,
-		.node_id = imnodes_id++,
-		.input_attr_id = imnodes_id++,
-		.output_attr_id = imnodes_id++,
-		.shape_names = std::vector{"Cube", "Sphere"},
-		.selected_idx = 0};
-
-	return bsn;
+	SceneGraph_BasicShapesNode_CubeBuffer_Create(task);
 }
 
 void SceneGraph_AddBasicShapeNode(ImVec2 position)
 {
 	basic_shape_nodes.push_back(
-		// BasicShapesNode{
-		//	.position = position,
-		//	.node_id = imnodes_id++,
-		//	.input_attr_id = imnodes_id++,
-		//	.output_attr_id = imnodes_id++,
-		//	.shape_names = std::vector{"Cube", "Sphere"},
-		//	.selected_idx = 0
-		// }
-
-		SceneGraph_BasicShapesNode_Create(position));
+		{
+			.position = position,
+			.node_id = imnodes_id++,
+			.input_attr_id = imnodes_id++,
+			.output_attr_id = imnodes_id++,
+			.shape_names = std::vector{"Cube", "Sphere"},
+			.selected_idx = 0
+		}
+	);
 }
 
 void SceneGraph_Display()
 {
-	for (auto &bsn : basic_shape_nodes)
+	for (auto& bsn : basic_shape_nodes)
 	{
 		ImNodes::BeginNode(bsn.node_id);
 		ImNodes::BeginNodeTitleBar();
@@ -371,13 +465,51 @@ void SceneGraph_Display()
 
 void SceneGraph_Render(VkCommandBuffer cmd_buff)
 {
-	for (const auto &bsn : basic_shape_nodes)
+	vkCmdBindPipeline(cmd_buff, VK_PIPELINE_BIND_POINT_GRAPHICS, bsn_vo.graphics_pipeline_data.pipeline);
+
+	VkExtent2D extent = Surface_Extent();
+
+	const VkViewport viewports[] = {
+		{
+			.width = static_cast<float>(extent.width),
+			.height = static_cast<float>(extent.height),
+		}
+	};
+	vkCmdSetViewport(cmd_buff, 0, _countof(viewports), viewports);
+
+	const VkRect2D scissors[] = {
+		{
+			.extent = extent
+		}
+	};
+	vkCmdSetScissor(cmd_buff, 0, _countof(scissors), scissors);
+
+	for (const auto& bsn : basic_shape_nodes)
 	{
 		if (bsn.selected_idx == 0) // Cube
 		{
+			// bind cube data
+			const VkBuffer buffers[] = { bsn_vo.cube_vertex_buffer.buffer };
+			const VkDeviceSize offsets[] = { 0 };
+			const VkDeviceSize sizes[] = { bsn_vo.cube_vertex_buffer.allocation_info.allocationInfo.size };
+
+			const uint64_t mvp = 0;
+			const VkPushConstantsInfo pc_info = {
+				.sType = VK_STRUCTURE_TYPE_PUSH_CONSTANTS_INFO,
+				.layout = bsn_vo.graphics_pipeline_data.desc_buffer.pipeline_layout,
+				.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
+				.size = sizeof(BasicShapesNodeVulkanObjects::GraphicsPipelineData::PushConstantRange),
+				.pValues = &mvp,
+			};
+
+			vkCmdPushConstants2(cmd_buff, &pc_info);
+			vkCmdBindVertexBuffers2(cmd_buff, 0, 1, buffers, offsets, sizes, nullptr);
+			vkCmdBindIndexBuffer2(cmd_buff, bsn_vo.cube_index_buffer.buffer, 0, cube_data.indices.size() * sizeof(uint32_t), VK_INDEX_TYPE_UINT32);
+			vkCmdDrawIndexed(cmd_buff, static_cast<uint32_t>(cube_data.indices.size()), 1, 0, 0, 0);
 		}
 		else if (bsn.selected_idx == 1) // Sphere
 		{
+			// bind sphere data
 		}
 	}
 }
@@ -400,19 +532,25 @@ void SceneGraph_BasicShapesNodesGraphicsPipeline_Destroy()
 	else if (descriptor_mode == EDescriptorMode::DescBuffer)
 	{
 		vkDestroyPipelineLayout(Device_Device(), bsn_vo.graphics_pipeline_data.desc_buffer.pipeline_layout, nullptr);
-		Allocator_DestroyBuffer(bsn_vo.graphics_pipeline_data.desc_buffer.buffer);
+		Allocator_Buffer_Destroy(bsn_vo.graphics_pipeline_data.desc_buffer.buffer);
 	}
 	else if (descriptor_mode == EDescriptorMode::DescIndex)
 	{
 	}
 }
 
+void SceneGraph_BasicShapesNode_CubeBuffer_Destroy()
+{
+	Allocator_Buffer_Destroy(bsn_vo.cube_vertex_buffer);
+}
+
 void SceneGraph_BasicShapesNodes_Destroy()
 {
+	SceneGraph_BasicShapesNode_CubeBuffer_Destroy();
 	SceneGraph_BasicShapesNodesGraphicsPipeline_Destroy();
 }
 
 void SceneGraph_Destroy()
 {
-	SceneGraph_BasicShapesNodesGraphicsPipeline_Destroy();
+	SceneGraph_BasicShapesNodes_Destroy();
 }
