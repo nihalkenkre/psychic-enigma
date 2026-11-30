@@ -77,6 +77,10 @@ void Renderer_Create(SDL_Window* window)
 		"depth image"
 	);
 
+	//GraphicsTask_Create(Swapchain_MaxFramesInFlight(), VkExtent3D{.width = surface_extent.width, .height = surface_extent.height, .depth = 1});
+	//ComputeTask_Create(Swapchain_MaxFramesInFlight());
+	//TransferTask_Create(Swapchain_MaxFramesInFlight());
+
 	Task_Create(renderer_task, Device_Graphics_Queue(), PhysicalDeviceData_GraphicsQueueFamilyIndex(), Swapchain_MaxFramesInFlight(), "renderer task");
 	Task_AddImages_Create();
 	SceneGraph_Create(renderer_task);
@@ -274,6 +278,9 @@ void Renderer_Destroy()
 
 	Task_AddImages_Destroy();
 	Task_Destroy(renderer_task);
+	//TransferTask_Destroy();
+	//ComputeTask_Destroy();
+	//GraphicsTask_Destroy();
 
 	SceneGraph_Destroy();
 

@@ -354,7 +354,7 @@ void SceneGraph_BasicShapesNode_CubeBuffer_Create(Task& task)
 		(cube_data.vertices.size() * sizeof(Vertex)),
 		VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
 		0,
-		"Cube vertex Buffer"
+		"Cube vertex buffer"
 	);
 	std::memcpy(
 		staging_cube_vertex_buffer.allocation_info.allocationInfo.pMappedData,
@@ -372,7 +372,7 @@ void SceneGraph_BasicShapesNode_CubeBuffer_Create(Task& task)
 		(cube_data.indices.size() * sizeof(uint32_t)),
 		VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
 		0,
-		"Cube index Buffer"
+		"Cube index buffer"
 	);
 
 	std::memcpy(
@@ -404,6 +404,7 @@ void SceneGraph_BasicShapesNode_CubeBuffer_Create(Task& task)
 	vkWaitSemaphores(Device_Device(), &wait_info, UINT64_MAX);
 
 	Allocator_Buffer_Destroy(staging_cube_vertex_buffer);
+	Allocator_Buffer_Destroy(staging_cube_index_buffer);
 };
 
 void SceneGraph_Create(Task& task)
@@ -542,6 +543,7 @@ void SceneGraph_BasicShapesNodesGraphicsPipeline_Destroy()
 void SceneGraph_BasicShapesNode_CubeBuffer_Destroy()
 {
 	Allocator_Buffer_Destroy(bsn_vo.cube_vertex_buffer);
+	Allocator_Buffer_Destroy(bsn_vo.cube_index_buffer);
 }
 
 void SceneGraph_BasicShapesNodes_Destroy()

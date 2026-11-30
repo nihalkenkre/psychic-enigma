@@ -11,7 +11,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 {
 	SDL_CHECK(SDL_Init(SDL_INIT_VIDEO));
 
-	SDL_Window* window = SDL_CreateWindow("Psychic-Enigma", 1280, 720, SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE);
+	window = SDL_CreateWindow("Psychic-Enigma", 1280, 720, SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE);
 
 	SDL_CHECK(SDL_ShowWindow(window));
 
