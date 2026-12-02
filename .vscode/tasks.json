@@ -1,0 +1,75 @@
+{
+   "version": "2.0.0",
+   "tasks": [
+      {
+         "label": "Build MinSizeRel",
+         "type": "shell",
+         "group": {
+            "kind": "build",
+         },
+         "command": "MSBuild.exe",
+         "args": [
+            "-p:Configuration=MinSizeRel",
+            "./build/psychic-enigma.sln"
+         ],
+      },
+      {
+         "label": "Build Debug",
+         "type": "shell",
+         "group": {
+            "kind": "build",
+         },
+         "command": "MSBuild.exe",
+         "args": [
+            "-p:Configuration=Debug",
+            "./build/psychic-enigma.sln"
+         ],
+      },
+      {
+         "label": "Execute MinSizeRel",
+         "type": "shell",
+         "group": "build",
+         "command": "${workspaceFolder}/build/MinSizeRel/psychic-enigma.exe",
+         "dependsOn": "Build MinSizeRel"
+      },
+      {
+         "label": "GLSL Debug Build",
+         "type": "shell",
+         "group": {
+            "kind": "build",
+         },
+         "command": "python",
+         "args": [
+            "${workspaceFolder}/build_glsl.py",
+            "${workspaceFolder}",
+            "Debug",
+            "${workspaceFolder}/build/Debug",
+         ],
+      },
+      {
+         "label": "GLSL Release Build",
+         "type": "shell",
+         "group": {
+            "kind": "build",
+         },
+         "command": "python",
+         "args": [
+            "${workspaceFolder}/build_glsl.py",
+            "${workspaceFolder}",
+            "Release",
+            "${workspaceFolder}/build/MinSizeRel",
+         ]
+      },
+      {
+         "label": "GLSL Build Debug Release",
+         "type": "shell",
+         "group": {
+            "kind": "build",
+         },
+         "dependsOn": [
+            "GLSL Debug Build",
+            "GLSL Release Build"
+         ]
+      }
+   ]
+}
