@@ -14,9 +14,9 @@ file(GLOB BUILD_SRCS build_glsl.py)
 
 source_group("ImGui" FILES ${IMGUI_SRCS})
 source_group("ImGuiFileDialog" FILES ${IMGUI_FILE_DLG_SRCS})
-source_group("ImNodes", FILES ${IMNODES_SRCS})
-source_group("Shaders/GLSL", FILES ${GLSL_SRCS})
-source_group("Build", FILES ${BUILD_SRCS})
+source_group("ImNodes" FILES ${IMNODES_SRCS})
+source_group("Shaders/GLSL" FILES ${GLSL_SRCS})
+source_group("Build" FILES ${BUILD_SRCS})
 
 add_executable(${PROJECT_NAME} ${PROJECT_SRCS} ${IMGUI_SRCS} ${IMGUI_FILE_DLG_SRCS} ${IMNODES_SRCS} ${VOLK_SRCS} ${GLSL_SRCS} ${BUILD_SRCS})
 
@@ -32,7 +32,7 @@ endif()
 set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD 23)
 set_property(TARGET ${PROJECT_NAME} PROPERTY C_STANDARD 17)
 
-target_include_directories(${PROJECT_NAME} PRIVATE ../SDL/include ../imgui ../imgui/backends ../imnodes ../ImGuiFileDialog ../cglm/include ../cgltf ../stb src/ ../Vulkan-Headers/build/install/include ../volk ../vma/include)
+target_include_directories(${PROJECT_NAME} PRIVATE ../SDL/include ../imgui ../imgui/backends ../imnodes ../ImGuiFileDialog ../cglm/include ../cgltf ../stb src/ ../Vulkan-Headers/build/install/include ../volk ../vma/include .)
 
 target_link_directories(${PROJECT_NAME} PRIVATE $<IF:$<CONFIG:Debug>,${CMAKE_SOURCE_DIR}/../SDL/build/Debug,> $<IF:$<CONFIG:MinSizeRel>,${CMAKE_SOURCE_DIR}/../SDL/build/MinSizeRel,>)
 target_link_libraries(${PROJECT_NAME} PRIVATE SDL3-static winmm imm32 setupapi version)
