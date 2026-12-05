@@ -72,3 +72,6 @@ Testing/
 
 # SPIRV
 *.spv
+
+# VS Code
+.vscode
