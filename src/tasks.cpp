@@ -639,7 +639,7 @@ void Task_BlitImageToSwapchain(const Task& task, const VkImage src_image, const 
 		.deviceMask = 1,
 	};
 
-	VkResult result = vkAcquireNextImage2KHR(Device_Device(), &acq_info, &swapchain_image_index);
+	VK_CHECK("acq next image index", vkAcquireNextImage2KHR(Device_Device(), &acq_info, &swapchain_image_index));
 
 	Task_ChangeImageLayout(
 		task,
