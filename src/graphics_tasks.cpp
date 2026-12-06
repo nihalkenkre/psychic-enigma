@@ -45,7 +45,7 @@ void GraphicsTask_BeginRenderPass(const std::vector<Image>& color_targets, const
 
 	const VkClearValue clear_value = {
 		.color = {
-			.float32 = {(float)rand() / RAND_MAX, (float)rand() / RAND_MAX, (float)rand() / RAND_MAX, 1},
+			.float32 = { (float)rand() / RAND_MAX, (float)rand() / RAND_MAX, (float)rand() / RAND_MAX, 1 },
 		}
 	};
 
@@ -62,7 +62,7 @@ void GraphicsTask_BeginRenderPass(const std::vector<Image>& color_targets, const
 			.storeOp = VK_ATTACHMENT_STORE_OP_STORE,
 			.clearValue = clear_value,
 			}
-		);
+			);
 	}
 
 	const VkRenderingInfo rendering_info = {
@@ -149,29 +149,73 @@ void GraphicsTask_Submit()
 		.stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
 	};
 
-	//printf("graphics submit\n");
-	//printf("compute sem value: %lld graphics sem value: %lld\n", wait_sem_infos.at(0).value, wait_sem_infos.at(1).value);
-
 	Task_Submit(graphics_task, wait_sem_infos, { sig_sem_info });
 }
 
-void GraphicsTask_Present(const uint32_t swapchain_image_index)
+void GraphicsTask_BlitImageToSwapchain(const VkImage src_image, const VkImageLayout src_image_layout)
 {
-	const VkSemaphore wait_semaphores[] = {
-		ComputeTask_Semaphore(),
-		GraphicsTask_Semaphore(),
+	const VkAcquireNextImageInfoKHR acq_info = {
+			.sType = VK_STRUCTURE_TYPE_ACQUIRE_NEXT_IMAGE_INFO_KHR,
+			.swapchain = Swapchain_Swapchain(),
+			.timeout = UINT64_MAX,
+			.semaphore = Swapchain_AcqSigSem(),
+			.deviceMask = 1,
 	};
 
-	const uint64_t wait_semaphore_values[] = {
-		ComputeTask_SemaphoreValue(),
-		GraphicsTask_SemaphoreValue(),
+	VK_CHECK("acq next image index", vkAcquireNextImage2KHR(Device_Device(), &acq_info, &swapchain_image_index));
+
+	Task_ChangeImageLayout(
+		graphics_task,
+		src_image,
+		src_image_layout, src_image_layout,
+		VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,
+		VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_READ_BIT
+	);
+
+	Task_ChangeImageLayout(
+		graphics_task, Swapchain_Image(swapchain_image_index),
+		VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL,
+		VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT_KHR, 0,
+		VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT
+	);
+
+	const VkImageBlit2 region = {
+		.sType = VK_STRUCTURE_TYPE_IMAGE_BLIT_2,
+		.srcSubresource = {
+			.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+			.layerCount = 1,
+		},
+		.srcOffsets = { {},{ .x = static_cast<int32_t>(Surface_Extent().width), .y = static_cast<int32_t>(Surface_Extent().height), .z = 1 } },
+		.dstSubresource = {
+			.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+			.layerCount = 1,
+		},
+		.dstOffsets = { {},{ .x = static_cast<int32_t>(Surface_Extent().width), .y = static_cast<int32_t>(Surface_Extent().height), .z = 1 } },
 	};
+
+	VkBlitImageInfo2 blit_image_info = {
+		.sType = VK_STRUCTURE_TYPE_BLIT_IMAGE_INFO_2,
+		.srcImage = src_image,
+		.srcImageLayout = src_image_layout,
+		.dstImage = Swapchain_Image(swapchain_image_index),
+		.dstImageLayout = VK_IMAGE_LAYOUT_GENERAL,
+		.regionCount = 1,
+		.pRegions = &region,
+	};
+
+	vkCmdBlitImage2(Task_CommandBuffer(graphics_task), &blit_image_info);
+}
+
+void GraphicsTask_Present()
+{
+	VkSemaphore semaphore = Task_Semaphore(graphics_task);
+	uint64_t semaphore_value = Task_SemaphoreValue(graphics_task);
 
 	const VkSemaphoreWaitInfo wait_info = {
 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO,
-		.semaphoreCount = _countof(wait_semaphores),
-		.pSemaphores = wait_semaphores,
-		.pValues = wait_semaphore_values,
+		.semaphoreCount = 1,
+		.pSemaphores = &semaphore,
+		.pValues = &semaphore_value,
 	};
 
 	VK_CHECK("wait semaphores", vkWaitSemaphores(Device_Device(), &wait_info, UINT64_MAX));
@@ -188,8 +232,6 @@ void GraphicsTask_Present(const uint32_t swapchain_image_index)
 		.pImageIndices = &swapchain_image_index,
 	};
 
-	//printf("graphics present\n");
-	//printf("compute sem value: %lld graphics sem value: %lld\n", wait_semaphore_values[0], wait_semaphore_values[1]);
 	VK_CHECK("queue present", vkQueuePresentKHR(graphics_task.queue, &present_info));
 }
 
