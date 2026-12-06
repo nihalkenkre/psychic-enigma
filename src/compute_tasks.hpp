@@ -9,10 +9,11 @@ void ComputeTask_CopyImageToSwapchain_Create();
 void ComputeTask_Begin();
 void ComputeTask_AddImages();
 uint32_t ComputeTask_SwapchainIndex();
-void ComputeTask_CopyImageToSwapchain(const VkImage src_image);
+void ComputeTask_BlitImageToSwapchain(const VkImage src_image, const VkImageLayout src_image_layout);
 void ComputeTask_End();
 void ComputeTask_Submit();
 void ComputeTask_NextFrame();
+void ComputeTask_AddImages_Destroy();
 void ComputeTask_Destroy();
 
 VkSemaphore ComputeTask_Semaphore();
