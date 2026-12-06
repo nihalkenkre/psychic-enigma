@@ -51,7 +51,7 @@ void TransferTask_Submit()
 		.stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT,
 	};
 
-	Task_Submit(transfer_task, {}, {});
+	Task_Submit(transfer_task, wait_sem_infos, {sig_sem_info});
 }
 
 void TransferTask_NextFrame()

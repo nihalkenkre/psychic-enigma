@@ -70,11 +70,9 @@ namespace
 			uint32_t triangle_count;
 		};
 
-		struct CubeData {
-		};
+		struct CubeData {};
 
-		struct SphereData {
-		};
+		struct SphereData {};
 
 		struct DescBuffer {
 			Buffer buffer;
@@ -368,7 +366,7 @@ void Task_BeginRenderPass(const Task& task, const std::vector<Image>& color_targ
 
 	const VkClearValue color_clear_value = {
 		.color = {
-			.float32 = {(float)rand() / RAND_MAX, (float)rand() / RAND_MAX, (float)rand() / RAND_MAX, 1},
+			.float32 = { (float)rand() / RAND_MAX, (float)rand() / RAND_MAX, (float)rand() / RAND_MAX, 1 },
 		}
 	};
 
@@ -438,7 +436,7 @@ void Task_BeginGUIRenderPass(const Task& task, const Image& gui_target, const Vk
 
 	constexpr VkClearValue clear_value = {
 		.color = {
-			.float32 = {0, 0, 0, 0},
+			.float32 = { 0, 0, 0, 0 },
 		}
 	};
 
@@ -503,7 +501,7 @@ void Task_AddImages(const Task& task, const std::vector<Image>& color_targets, c
 	);
 
 	constexpr VkClearColorValue clear_color = {
-		.float32 = {0, 0, 0, 0}
+		.float32 = { 0, 0, 0, 0 }
 	};
 
 	constexpr VkImageSubresourceRange range = {
@@ -662,12 +660,12 @@ void Task_BlitImageToSwapchain(const Task& task, const VkImage src_image, const 
 			.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
 			.layerCount = 1,
 		},
-		.srcOffsets = {{}, {.x = static_cast<int32_t>(Surface_Extent().width), .y = static_cast<int32_t>(Surface_Extent().height), .z = 1}},
+		.srcOffsets = { {},{ .x = static_cast<int32_t>(Surface_Extent().width), .y = static_cast<int32_t>(Surface_Extent().height), .z = 1 } },
 		.dstSubresource = {
 			.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
 			.layerCount = 1,
 		},
-		.dstOffsets = {{}, {.x = static_cast<int32_t>(Surface_Extent().width), .y = static_cast<int32_t>(Surface_Extent().height), .z = 1}},
+		.dstOffsets = { {},{ .x = static_cast<int32_t>(Surface_Extent().width), .y = static_cast<int32_t>(Surface_Extent().height), .z = 1 } },
 	};
 
 	VkBlitImageInfo2 blit_image_info = {
@@ -754,22 +752,22 @@ void Task_End(const Task& task)
 
 void Task_Submit(Task& task, std::vector<VkSemaphoreSubmitInfo> wait_sem_infos, std::vector<VkSemaphoreSubmitInfo> sig_sem_infos)
 {
-	wait_sem_infos.push_back(
-		{
-			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-			.semaphore = Task_Semaphore(task),
-			.value = Task_SemaphoreValue(task),
-			.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
-		}
-		);
+	// wait_sem_infos.push_back(
+	// 	{
+	// 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+	// 		.semaphore = Task_Semaphore(task),
+	// 		.value = Task_SemaphoreValue(task),
+	// 		.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
+	// 	}
+	// 	);
 
-	wait_sem_infos.push_back(
-		{
-			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-			.semaphore = Swapchain_AcqSigSem(),
-			.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
-		}
-		);
+	// wait_sem_infos.push_back(
+	// 	{
+	// 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+	// 		.semaphore = Swapchain_AcqSigSem(),
+	// 		.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
+	// 	}
+	// 	);
 
 	const VkCommandBufferSubmitInfo cmd_buff_infos[] = {
 		{
@@ -778,21 +776,21 @@ void Task_Submit(Task& task, std::vector<VkSemaphoreSubmitInfo> wait_sem_infos, 
 		}
 	};
 
-	sig_sem_infos.push_back(
-		{
-			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-			.semaphore = Task_Semaphore(task),
-			.value = ++Task_SemaphoreValue(task),
-			.stageMask = VK_PIPELINE_STAGE_2_BLIT_BIT,
-		}
-		);
-	sig_sem_infos.push_back(
-		{
-			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-			.semaphore = Swapchain_PrsntWaitSem(),
-			.stageMask = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
-		}
-		);
+	// sig_sem_infos.push_back(
+	// 	{
+	// 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+	// 		.semaphore = Task_Semaphore(task),
+	// 		.value = ++Task_SemaphoreValue(task),
+	// 		.stageMask = VK_PIPELINE_STAGE_2_BLIT_BIT,
+	// 	}
+	// 	);
+	// sig_sem_infos.push_back(
+	// 	{
+	// 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+	// 		.semaphore = Swapchain_PrsntWaitSem(),
+	// 		.stageMask = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
+	// 	}
+	// 	);
 
 	const VkSubmitInfo2 submit_infos[] = {
 		{

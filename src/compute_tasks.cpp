@@ -87,12 +87,9 @@ struct CopyImageToSwapchain {
 static AddImages add_images = {};
 static CopyImageToSwapchain copy_image_to_swapchain = {};
 
-static std::vector<Image> _color_targets;
-static Image _gui_target;
-
 static Task compute_task = {};
 
-void ComputeTask_AddImages_Create(const std::vector<Image>& color_targets, const Image& gui_target, const Image& final_image)
+void ComputeTask_AddImages_Create()
 {
 	const VkDevice device = Device_Device();
 	VkShaderModule shader_module = VK_NULL_HANDLE;
@@ -134,7 +131,7 @@ void ComputeTask_AddImages_Create(const std::vector<Image>& color_targets, const
 
 		VkDeviceSize desc_size = ALIGNED_SIZE(desc_heap_props.imageDescriptorSize, desc_heap_props.imageDescriptorAlignment);
 		VkDeviceSize total_heap_size = max(
-			ALIGNED_SIZE(desc_heap_props.imageDescriptorSize, desc_heap_props.imageDescriptorAlignment) * (color_targets.size() + 1),
+			ALIGNED_SIZE(desc_heap_props.imageDescriptorSize, desc_heap_props.imageDescriptorAlignment) * add_images.max_color_targets + 1 + 1,
 			desc_heap_props.minResourceHeapReservedRange
 		);
 
@@ -310,6 +307,7 @@ void ComputeTask_AddImages_Create(const std::vector<Image>& color_targets, const
 			"AddImages desc buffer"
 		);
 #ifdef _DEBUG
+		Utils_SetObjectName(device, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, reinterpret_cast<uint64_t>(add_images.desc_buffer.desc_set_layout), "AddImages descriptor set layout");
 		Utils_SetObjectName(device, VK_OBJECT_TYPE_PIPELINE_LAYOUT, reinterpret_cast<uint64_t>(add_images.desc_buffer.pipeline_layout), "AddImages pipeline layout");
 #endif
 	}
@@ -318,15 +316,19 @@ void ComputeTask_AddImages_Create(const std::vector<Image>& color_targets, const
 
 	}
 
-	_color_targets = color_targets;
-	_gui_target = gui_target;
 	vkDestroyShaderModule(device, shader_module, nullptr);
 }
 
-void ComputeTask_AddImages()
+void ComputeTask_AddImages(const std::vector<Image>& color_targets, const Image& gui_target, const Image& final_image)
 {
 	VkCommandBuffer cmd_buff = Task_CommandBuffer(compute_task);
 	vkCmdBindPipeline(cmd_buff, VK_PIPELINE_BIND_POINT_COMPUTE, add_images.pipeline);
+
+	const AddImages::PushConstantRange pc = {
+		.image_width = Surface_Extent().width,
+		.image_height = Surface_Extent().height,
+		.image_count = static_cast<uint32_t>(color_targets.size()),
+	};
 
 	if (descriptor_mode == EDescriptorMode::DescHeap)
 	{
@@ -337,12 +339,6 @@ void ComputeTask_AddImages()
 				.size = add_images.desc_heap.buffer.allocation_info.allocationInfo.size,
 			},
 			.reservedRangeSize = add_images.desc_heap.buffer.allocation_info.allocationInfo.size,
-		};
-
-		const AddImages::PushConstantRange pc = {
-			.image_width = Surface_Extent().width,
-			.image_height = Surface_Extent().height,
-			.image_count = static_cast<uint32_t>(_color_targets.size()) + 1 + 1,
 		};
 
 		const VkPushDataInfoEXT push_data = {
@@ -358,7 +354,55 @@ void ComputeTask_AddImages()
 	}
 	else if (descriptor_mode == EDescriptorMode::DescBuffer)
 	{
+		memcpy(
+			reinterpret_cast<void*>(reinterpret_cast<uint64_t>(add_images.desc_buffer.buffer.allocation_info.allocationInfo.pMappedData) + add_images.desc_buffer.desc_binding_offsets[0]),
+			final_image.descriptor.data(),
+			final_image.descriptor.size()
+		);
 
+		memcpy(
+			reinterpret_cast<void*>(reinterpret_cast<uint64_t>(add_images.desc_buffer.buffer.allocation_info.allocationInfo.pMappedData) + add_images.desc_buffer.desc_binding_offsets[1]),
+			gui_target.descriptor.data(),
+			gui_target.descriptor.size()
+		);
+
+		VkDeviceSize color_target_offset = add_images.desc_buffer.desc_binding_offsets[2];
+
+		for (const auto& color_target : color_targets)
+		{
+			memcpy(
+				reinterpret_cast<void*>(reinterpret_cast<uint64_t>(add_images.desc_buffer.buffer.allocation_info.allocationInfo.pMappedData) + color_target_offset),
+				color_target.descriptor.data(),
+				color_target.descriptor.size()
+			);
+
+			color_target_offset += color_target.descriptor.size();
+		}
+
+		const VkDescriptorBufferBindingInfoEXT binding_info = {
+			.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_BUFFER_BINDING_INFO_EXT,
+			.address = add_images.desc_buffer.buffer.device_address,
+			.usage = VK_BUFFER_USAGE_RESOURCE_DESCRIPTOR_BUFFER_BIT_EXT,
+		};
+		vkCmdBindDescriptorBuffersEXT(cmd_buff, 1, &binding_info);
+
+		uint32_t buffers[1] = { 0 };
+		VkDeviceSize offsets[1] = { 0 };
+
+		vkCmdSetDescriptorBufferOffsetsEXT(
+			cmd_buff, VK_PIPELINE_BIND_POINT_COMPUTE, add_images.desc_buffer.pipeline_layout,
+			0, 1,
+			buffers, offsets
+		);
+
+		const VkPushConstantsInfo pc_info = {
+			.sType = VK_STRUCTURE_TYPE_PUSH_CONSTANTS_INFO,
+			.layout = add_images.desc_buffer.pipeline_layout,
+			.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
+			.size = sizeof(AddImages::PushConstantRange),
+			.pValues = &pc
+		};
+		vkCmdPushConstants2(cmd_buff, &pc_info);
 	}
 	else if (descriptor_mode == EDescriptorMode::DescIndex)
 	{
@@ -367,21 +411,21 @@ void ComputeTask_AddImages()
 
 	vkCmdDispatch(cmd_buff, Surface_Extent().width / 32 + 1, Surface_Extent().height / 32 + 1, 1);
 
-	const VkMemoryBarrier2 mem_barr = {
-		.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
-		.srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-		.srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT,
-		.dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-		.dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT,
-	};
+	// const VkMemoryBarrier2 mem_barr = {
+	// 	.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
+	// 	.srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+	// 	.srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT,
+	// 	.dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+	// 	.dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT,
+	// };
 
-	const VkDependencyInfo dep_info = {
-		.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
-		.memoryBarrierCount = 1,
-		.pMemoryBarriers = &mem_barr,
-	};
+	// const VkDependencyInfo dep_info = {
+	// 	.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+	// 	.memoryBarrierCount = 1,
+	// 	.pMemoryBarriers = &mem_barr,
+	// };
 
-	vkCmdPipelineBarrier2(cmd_buff, &dep_info);
+	// vkCmdPipelineBarrier2(cmd_buff, &dep_info);
 }
 
 void ComputeTask_AddImages_Destroy()
@@ -404,134 +448,10 @@ void ComputeTask_AddImages_Destroy()
 	}
 }
 
-void ComputeTask_CopyImageToSwapchain_Create()
-{
-	VkShaderModule shader_module = VK_NULL_HANDLE;
-
-	std::string shader_path = std::string(SDL_GetBasePath()).append("shaders\\glsl\\copy_image_to_swapchain.comp.glsl.spv");
-
-	SDL_IOStream* io_stream = SDL_IOFromFile(shader_path.c_str(), "rb");
-	size_t code_size = 0;
-	uint32_t* code = reinterpret_cast<uint32_t*>(SDL_LoadFile_IO(io_stream, &code_size, true));
-
-	const VkShaderModuleCreateInfo create_info = {
-		.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-		.codeSize = static_cast<size_t>(code_size),
-		.pCode = code,
-	};
-
-	VK_CHECK("create copy image shader module", vkCreateShaderModule(Device_Device(), &create_info, nullptr, &shader_module));
-	SDL_free(code);
-
-	const VkPipelineShaderStageCreateInfo stage_create_info = {
-		.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-		.stage = VK_SHADER_STAGE_COMPUTE_BIT,
-		.module = shader_module,
-		.pName = "main",
-	};
-
-	const VkPipelineCreateFlags2CreateInfo pipeline_create_flags = {
-		.sType = VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO,
-		.flags = VK_PIPELINE_CREATE_2_DESCRIPTOR_HEAP_BIT_EXT,
-	};
-
-	const VkComputePipelineCreateInfo pipeline_create_info = {
-		.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
-		.pNext = &pipeline_create_flags,
-		.stage = stage_create_info,
-	};
-
-	VK_CHECK("create copy image pipeline", vkCreateComputePipelines(Device_Device(), VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr, &copy_image_to_swapchain.pipeline));
-
-	if (descriptor_mode == EDescriptorMode::DescHeap)
-	{
-		VkPhysicalDeviceDescriptorHeapPropertiesEXT desc_heap_props = PhysicalDeviceData_DescHeapProps();
-		copy_image_to_swapchain.desc_heap.buffer = Allocator_Buffer_Create(
-			max(2 * ALIGNED_SIZE(desc_heap_props.imageDescriptorSize, desc_heap_props.imageDescriptorAlignment), desc_heap_props.minResourceHeapReservedRange),
-			VK_BUFFER_USAGE_DESCRIPTOR_HEAP_BIT_EXT,
-			VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
-			"copy image to swapchain descriptor heap"
-		);
-	}
-	else if (descriptor_mode == EDescriptorMode::DescBuffer)
-	{
-	}
-	else
-	{
-	}
-
-	vkDestroyShaderModule(Device_Device(), shader_module, nullptr);
-}
-
-static uint32_t swapchain_image_index = 0;
-
-uint32_t ComputeTask_SwapchainIndex()
-{
-	return swapchain_image_index;
-}
-
-void ComputeTask_BlitImageToSwapchain(const VkImage src_image, const VkImageLayout src_image_layout)
-{
-	const VkAcquireNextImageInfoKHR acq_info = {
-		.sType = VK_STRUCTURE_TYPE_ACQUIRE_NEXT_IMAGE_INFO_KHR,
-		.swapchain = Swapchain_Swapchain(),
-		.timeout = 0,
-		.semaphore = Swapchain_AcqSigSem(),
-		.deviceMask = 1,
-	};
-
-	VK_CHECK("acq next frame index", vkAcquireNextImage2KHR(Device_Device(), &acq_info, &swapchain_image_index));
-
-	Task_ChangeImageLayout(
-		compute_task,
-		src_image, src_image_layout, src_image_layout,
-		VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,
-		VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_READ_BIT
-	);
-
-	Task_ChangeImageLayout(
-		compute_task, Swapchain_Image(swapchain_image_index),
-		VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL,
-		VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT_KHR, 0,
-		VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT
-	);
-
-	const VkImageBlit2 region = {
-		.sType = VK_STRUCTURE_TYPE_IMAGE_BLIT_2,
-		.srcSubresource = {
-			.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-			.layerCount = 1,
-		},
-		.srcOffsets = { {},{ .x = static_cast<int32_t>(Surface_Extent().width), .y = static_cast<int32_t>(Surface_Extent().height), .z = 1 } },
-		.dstSubresource = {
-			.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-			.layerCount = 1,
-		},
-		.dstOffsets = { {},{ .x = static_cast<int32_t>(Surface_Extent().width), .y = static_cast<int32_t>(Surface_Extent().height), .z = 1 } },
-	};
-
-	VkBlitImageInfo2 blit_image_info = {
-		.sType = VK_STRUCTURE_TYPE_BLIT_IMAGE_INFO_2,
-		.srcImage = src_image,
-		.srcImageLayout = src_image_layout,
-		.dstImage = Swapchain_Image(swapchain_image_index),
-		.dstImageLayout = VK_IMAGE_LAYOUT_GENERAL,
-		.regionCount = 1,
-		.pRegions = &region,
-	};
-
-	vkCmdBlitImage2(Task_CommandBuffer(compute_task), &blit_image_info);
-}
-
-void ComputeTask_CopyImageToSwapchain_Destroy()
-{
-	vkDestroyPipeline(Device_Device(), copy_image_to_swapchain.pipeline, nullptr);
-	Allocator_Buffer_Destroy(copy_image_to_swapchain.desc_heap.buffer);
-}
-
 void ComputeTask_Create(uint32_t max_frames_in_flight)
 {
 	Task_Create(compute_task, Device_Compute_Queue(), PhysicalDeviceData_ComputeQueueFamilyIndex(), max_frames_in_flight, "compute task");
+	ComputeTask_AddImages_Create();
 }
 
 void ComputeTask_Begin()
@@ -594,7 +514,6 @@ void ComputeTask_NextFrame()
 void ComputeTask_Destroy()
 {
 	Task_Destroy(compute_task);
-	ComputeTask_CopyImageToSwapchain_Destroy();
 	ComputeTask_AddImages_Destroy();
 }
 
