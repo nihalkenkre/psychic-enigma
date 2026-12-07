@@ -753,22 +753,22 @@ void Task_End(const Task& task)
 
 void Task_Submit(Task& task, std::vector<VkSemaphoreSubmitInfo> wait_sem_infos, std::vector<VkSemaphoreSubmitInfo> sig_sem_infos)
 {
-	// wait_sem_infos.push_back(
-	// 	{
-	// 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-	// 		.semaphore = Task_Semaphore(task),
-	// 		.value = Task_SemaphoreValue(task),
-	// 		.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
-	// 	}
-	// 	);
+	wait_sem_infos.push_back(
+		{
+			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+			.semaphore = Task_Semaphore(task),
+			.value = Task_SemaphoreValue(task),
+			.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
+		}
+		);
 
-	// wait_sem_infos.push_back(
-	// 	{
-	// 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-	// 		.semaphore = Swapchain_AcqSigSem(),
-	// 		.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
-	// 	}
-	// 	);
+	wait_sem_infos.push_back(
+		{
+			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+			.semaphore = Swapchain_AcqSigSem(),
+			.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
+		}
+		);
 
 	const VkCommandBufferSubmitInfo cmd_buff_infos[] = {
 		{
@@ -777,21 +777,21 @@ void Task_Submit(Task& task, std::vector<VkSemaphoreSubmitInfo> wait_sem_infos, 
 		}
 	};
 
-	// sig_sem_infos.push_back(
-	// 	{
-	// 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-	// 		.semaphore = Task_Semaphore(task),
-	// 		.value = ++Task_SemaphoreValue(task),
-	// 		.stageMask = VK_PIPELINE_STAGE_2_BLIT_BIT,
-	// 	}
-	// 	);
-	// sig_sem_infos.push_back(
-	// 	{
-	// 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-	// 		.semaphore = Swapchain_PrsntWaitSem(),
-	// 		.stageMask = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
-	// 	}
-	// 	);
+	 sig_sem_infos.push_back(
+	 	{
+	 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+	 		.semaphore = Task_Semaphore(task),
+	 		.value = ++Task_SemaphoreValue(task),
+	 		.stageMask = VK_PIPELINE_STAGE_2_BLIT_BIT,
+	 	}
+	 	);
+	 sig_sem_infos.push_back(
+	 	{
+	 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+	 		.semaphore = Swapchain_PrsntWaitSem(),
+	 		.stageMask = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
+	 	}
+	 	);
 
 	const VkSubmitInfo2 submit_infos[] = {
 		{

@@ -77,12 +77,12 @@ void Renderer_Create(SDL_Window* window)
 		"depth image"
 	);
 
-	GraphicsTask_Create(Swapchain_MaxFramesInFlight(), VkExtent3D{.width = surface_extent.width, .height = surface_extent.height, .depth = 1});
-	ComputeTask_Create(Swapchain_MaxFramesInFlight());
-	TransferTask_Create(Swapchain_MaxFramesInFlight());
+	//GraphicsTask_Create(Swapchain_MaxFramesInFlight(), VkExtent3D{.width = surface_extent.width, .height = surface_extent.height, .depth = 1});
+	//ComputeTask_Create(Swapchain_MaxFramesInFlight());
+	//TransferTask_Create(Swapchain_MaxFramesInFlight());
 
-	//Task_Create(renderer_task, Device_Graphics_Queue(), PhysicalDeviceData_GraphicsQueueFamilyIndex(), Swapchain_MaxFramesInFlight(), "renderer task");
-	//Task_AddImages_Create();
+	Task_Create(renderer_task, Device_Graphics_Queue(), PhysicalDeviceData_GraphicsQueueFamilyIndex(), Swapchain_MaxFramesInFlight(), "renderer task");
+	Task_AddImages_Create();
 	//SceneGraph_Create(renderer_task);
 }
 
@@ -243,7 +243,7 @@ void Renderer_Render()
 {
 	Task_Begin(renderer_task);
 	Task_BeginRenderPass(renderer_task, { color_target }, depth_image, VkRect2D{ .extent = Surface_Extent() });
-	Task_RenderSceneGraph(renderer_task);
+	//Task_RenderSceneGraph(renderer_task);
 	Task_EndRenderPass(renderer_task);
 	Task_BeginGUIRenderPass(renderer_task, gui_target, VkRect2D{ .extent = Surface_Extent() });
 	Task_RenderGUI(renderer_task);
@@ -276,11 +276,11 @@ void Renderer_Destroy()
 	Allocator_Image_Destroy(gui_target);
 	Allocator_Image_Destroy(color_target);
 
-	//Task_AddImages_Destroy();
-	//Task_Destroy(renderer_task);
-	TransferTask_Destroy();
-	ComputeTask_Destroy();
-	GraphicsTask_Destroy();
+	Task_AddImages_Destroy();
+	Task_Destroy(renderer_task);
+	//TransferTask_Destroy();
+	//ComputeTask_Destroy();
+	//GraphicsTask_Destroy();
 
 	//SceneGraph_Destroy();
 
