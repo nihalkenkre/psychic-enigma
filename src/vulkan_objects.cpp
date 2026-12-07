@@ -506,17 +506,17 @@ void Device_Create()
 				queue_info.queueIndex = q;
 				vkGetDeviceQueue2(device, &queue_info, &graphics_queue);
 			}
-			else if (d_q_ci.queueFamilyIndex == physical_device_data.transfer_queue_family_index && transfer_queue == VK_NULL_HANDLE)
-			{
-				queue_info.queueFamilyIndex = physical_device_data.transfer_queue_family_index;
-				queue_info.queueIndex = q;
-				vkGetDeviceQueue2(device, &queue_info, &transfer_queue);
-			}
 			else if (d_q_ci.queueFamilyIndex == physical_device_data.compute_queue_family_index && compute_queue == VK_NULL_HANDLE)
 			{
 				queue_info.queueFamilyIndex = physical_device_data.compute_queue_family_index;
 				queue_info.queueIndex = q;
 				vkGetDeviceQueue2(device, &queue_info, &compute_queue);
+			}
+			else if (d_q_ci.queueFamilyIndex == physical_device_data.transfer_queue_family_index && transfer_queue == VK_NULL_HANDLE)
+			{
+				queue_info.queueFamilyIndex = physical_device_data.transfer_queue_family_index;
+				queue_info.queueIndex = q;
+				vkGetDeviceQueue2(device, &queue_info, &transfer_queue);
 			}
 		}
 	}
@@ -525,8 +525,8 @@ void Device_Create()
 	Utils_SetObjectName(device, VK_OBJECT_TYPE_DEVICE, reinterpret_cast<uint64_t>(device), "device");
 	Utils_SetObjectName(device, VK_OBJECT_TYPE_PHYSICAL_DEVICE, reinterpret_cast<uint64_t>(physical_device_data.physical_device), physical_device_data.props.properties.deviceName);
 	Utils_SetObjectName(device, VK_OBJECT_TYPE_QUEUE, reinterpret_cast<uint64_t>(graphics_queue), "graphics queue");
-	Utils_SetObjectName(device, VK_OBJECT_TYPE_QUEUE, reinterpret_cast<uint64_t>(transfer_queue), "transfer queue");
 	Utils_SetObjectName(device, VK_OBJECT_TYPE_QUEUE, reinterpret_cast<uint64_t>(compute_queue), "compute queue");
+	Utils_SetObjectName(device, VK_OBJECT_TYPE_QUEUE, reinterpret_cast<uint64_t>(transfer_queue), "transfer queue");
 #endif	// _DEBUG
 }
 

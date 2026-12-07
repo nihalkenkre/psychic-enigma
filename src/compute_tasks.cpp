@@ -117,7 +117,7 @@ void ComputeTask_AddImages_Create()
 	};
 
 	VkPipelineCreateFlags2CreateInfo pipeline_create_flags = {
-		   .sType = VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO,
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO,
 	};
 
 	VkComputePipelineCreateInfo pipeline_create_info = {
@@ -390,7 +390,9 @@ void ComputeTask_AddImages(const std::vector<Image>& color_targets, const Image&
 		VkDeviceSize offsets[1] = { 0 };
 
 		vkCmdSetDescriptorBufferOffsetsEXT(
-			cmd_buff, VK_PIPELINE_BIND_POINT_COMPUTE, add_images.desc_buffer.pipeline_layout,
+			cmd_buff, 
+			VK_PIPELINE_BIND_POINT_COMPUTE, 
+			add_images.desc_buffer.pipeline_layout,
 			0, 1,
 			buffers, offsets
 		);
@@ -481,9 +483,10 @@ void ComputeTask_Submit()
 		},
 		{
 			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-			.semaphore = Swapchain_AcqSigSem(),
+			.semaphore = TransferTask_Semaphore(),
+			.value = TransferTask_SemaphoreValue(),
 			.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
-		}
+		},
 	};
 
 	const std::vector<VkSemaphoreSubmitInfo> sig_sem_infos = {
@@ -493,22 +496,14 @@ void ComputeTask_Submit()
 			.value = ++ComputeTask_SemaphoreValue(),
 			.stageMask = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
 		},
-		{
-			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-			.semaphore = Swapchain_PrsntWaitSem(),
-			.stageMask = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
-		}
 	};
 
-	//printf("compute submit\n");
-	//printf("graphics sem value: %lld compute sem value: %lld\n", wait_sem_infos.at(0).value, wait_sem_infos.at(1).value);
 	Task_Submit(compute_task, wait_sem_infos, sig_sem_infos);
 }
 
 void ComputeTask_NextFrame()
 {
 	Task_NextFrame(compute_task);
-	Swapchain_NextFrame();
 }
 
 void ComputeTask_Destroy()
