@@ -77,13 +77,13 @@ void Renderer_Create(SDL_Window* window)
 		"depth image"
 	);
 
-	//GraphicsTask_Create(Swapchain_MaxFramesInFlight(), VkExtent3D{.width = surface_extent.width, .height = surface_extent.height, .depth = 1});
-	//ComputeTask_Create(Swapchain_MaxFramesInFlight());
-	//TransferTask_Create(Swapchain_MaxFramesInFlight());
+	GraphicsTask_Create(Swapchain_MaxFramesInFlight(), VkExtent3D{.width = surface_extent.width, .height = surface_extent.height, .depth = 1});
+	ComputeTask_Create(Swapchain_MaxFramesInFlight());
+	TransferTask_Create(Swapchain_MaxFramesInFlight());
 
-	Task_Create(renderer_task, Device_Graphics_Queue(), PhysicalDeviceData_GraphicsQueueFamilyIndex(), Swapchain_MaxFramesInFlight(), "renderer task");
-	Task_AddImages_Create();
-	SceneGraph_Create(renderer_task);
+	//Task_Create(renderer_task, Device_Graphics_Queue(), PhysicalDeviceData_GraphicsQueueFamilyIndex(), Swapchain_MaxFramesInFlight(), "renderer task");
+	//Task_AddImages_Create();
+	//SceneGraph_Create(renderer_task);
 }
 
 void Renderer_OnWindowResized()
@@ -164,6 +164,7 @@ static int GraphicsThread(void* ptr)
 		GraphicsTask_BeginGUIRenderPass(gui_target, VkRect2D{ .extent = Surface_Extent() });
 		GraphicsTask_RenderGUI();
 		GraphicsTask_EndGUIRenderPass();
+		GraphicsTask_BlitImageToSwapchain(final_image.image, VK_IMAGE_LAYOUT_GENERAL);
 		GraphicsTask_End();
 
 		SDL_LockMutex(graphics_mut);
@@ -171,7 +172,7 @@ static int GraphicsThread(void* ptr)
 		SDL_UnlockMutex(graphics_mut);
 
 		SDL_LockMutex(graphics_mut);
-		GraphicsTask_Present(ComputeTask_SwapchainIndex());
+		GraphicsTask_Present();
 		SDL_UnlockMutex(graphics_mut);
 
 		GraphicsTask_NextFrame();
@@ -188,8 +189,7 @@ static int ComputeThread(void* ptr)
 	while (SDL_GetAtomicInt(&is_shutting_down) != 1)
 	{
 		ComputeTask_Begin();
-		ComputeTask_AddImages();
-		ComputeTask_CopyImageToSwapchain(final_image.image);
+		ComputeTask_AddImages({color_target}, gui_target, final_image);
 		ComputeTask_End();
 
 		SDL_LockMutex(compute_mut);
@@ -276,13 +276,13 @@ void Renderer_Destroy()
 	Allocator_Image_Destroy(gui_target);
 	Allocator_Image_Destroy(color_target);
 
-	Task_AddImages_Destroy();
-	Task_Destroy(renderer_task);
-	//TransferTask_Destroy();
-	//ComputeTask_Destroy();
-	//GraphicsTask_Destroy();
+	//Task_AddImages_Destroy();
+	//Task_Destroy(renderer_task);
+	TransferTask_Destroy();
+	ComputeTask_Destroy();
+	GraphicsTask_Destroy();
 
-	SceneGraph_Destroy();
+	//SceneGraph_Destroy();
 
 	GUI_Destroy();
 	Allocator_Destroy();

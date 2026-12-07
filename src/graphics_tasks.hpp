@@ -12,7 +12,8 @@ void GraphicsTask_RenderGUI();
 void GraphicsTask_EndGUIRenderPass();
 void GraphicsTask_End();
 void GraphicsTask_Submit();
-void GraphicsTask_Present(const uint32_t swapchain_image_index);
+void GraphicsTask_BlitImageToSwapchain(const VkImage src_image, const VkImageLayout src_image_layout);
+void GraphicsTask_Present();
 void GraphicsTask_NextFrame();
 void GraphicsTask_Destroy();
 

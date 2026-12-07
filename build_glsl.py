@@ -33,7 +33,7 @@ def copy_spv(src, dst):
     print('Copy spv to ' + str(dst))
 
     if not dst.exists():
-        os.mkdir(dst)
+        os.makedirs(dst, exist_ok=True)
 
     for src_glsl in src.glob('*.spv'):
         shutil.copy(src_glsl, dst)
