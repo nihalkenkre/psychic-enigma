@@ -139,6 +139,7 @@ void Task_Create(Task& task, VkQueue queue, const uint32_t queue_family_index, c
 	task.semaphores.resize(task.max_frames_in_flight);
 	task.semaphore_values.resize(task.max_frames_in_flight, 1);
 	task.queue = queue;
+	task.queue_family_index = queue_family_index;
 
 	const VkCommandBufferAllocateInfo allocate_info = {
 		.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
