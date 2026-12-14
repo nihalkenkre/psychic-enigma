@@ -21,55 +21,129 @@ namespace
 		vec2 uv_0;
 	};
 
-	struct CubeData
+	namespace BasicShapesNode
 	{
-		std::vector<Vertex> vertices = {
-			Vertex{.position = {-0.5f, -0.5f, 0.5f}, .normal = {0.0f, 0.0f, 1.0f}, .uv_0 = {0.0f, 0.0f}},
-			Vertex{.position = {0.5f, -0.5f, 0.5f}, .normal = {0.0f, 0.0f, 1.0f}, .uv_0 = {1.0f, 0.0f}},
-			Vertex{.position = {0.5f, 0.5f, 0.5f}, .normal = {0.0f, 0.0f, 1.0f}, .uv_0 = {1.0f, 1.0f}},
-			Vertex{.position = {-0.5f, 0.5f, 0.5f}, .normal = {0.0f, 0.0f, 1.0f}, .uv_0 = {0.0f, 1.0f}},
+		struct CubeData
+		{
+			std::vector<Vertex> vertices = {
+				Vertex{.position = {-0.5f, -0.5f, 0.5f}, .normal = {0.0f, 0.0f, 1.0f}, .uv_0 = {0.0f, 0.0f}},
+				Vertex{.position = {0.5f, -0.5f, 0.5f}, .normal = {0.0f, 0.0f, 1.0f}, .uv_0 = {1.0f, 0.0f}},
+				Vertex{.position = {0.5f, 0.5f, 0.5f}, .normal = {0.0f, 0.0f, 1.0f}, .uv_0 = {1.0f, 1.0f}},
+				Vertex{.position = {-0.5f, 0.5f, 0.5f}, .normal = {0.0f, 0.0f, 1.0f}, .uv_0 = {0.0f, 1.0f}},
 
-			Vertex{.position = {0.5f, -0.5f, -0.5f}, .normal = {0.0f, 0.0f, -1.0f}, .uv_0 = {0.0f, 0.0f}},
-			Vertex{.position = {-0.5f, -0.5f, -0.5f}, .normal = {0.0f, 0.0f, -1.0f}, .uv_0 = {1.0f, 0.0f}},
-			Vertex{.position = {-0.5f, 0.5f, -0.5f}, .normal = {0.0f, 0.0f, -1.0f}, .uv_0 = {1.0f, 1.0f}},
-			Vertex{.position = {0.5f, 0.5f, -0.5f}, .normal = {0.0f, 0.0f, -1.0f}, .uv_0 = {0.0f, 1.0f}},
+				Vertex{.position = {0.5f, -0.5f, -0.5f}, .normal = {0.0f, 0.0f, -1.0f}, .uv_0 = {0.0f, 0.0f}},
+				Vertex{.position = {-0.5f, -0.5f, -0.5f}, .normal = {0.0f, 0.0f, -1.0f}, .uv_0 = {1.0f, 0.0f}},
+				Vertex{.position = {-0.5f, 0.5f, -0.5f}, .normal = {0.0f, 0.0f, -1.0f}, .uv_0 = {1.0f, 1.0f}},
+				Vertex{.position = {0.5f, 0.5f, -0.5f}, .normal = {0.0f, 0.0f, -1.0f}, .uv_0 = {0.0f, 1.0f}},
 
-			Vertex{.position = {-0.5f, -0.5f, -0.5f}, .normal = {-1.0f, 0.0f, 0.0f}, .uv_0 = {0.0f, 0.0f}},
-			Vertex{.position = {-0.5f, -0.5f, 0.5f}, .normal = {-1.0f, 0.0f, 0.0f}, .uv_0 = {1.0f, 0.0f}},
-			Vertex{.position = {-0.5f, 0.5f, 0.5f}, .normal = {-1.0f, 0.0f, 0.0f}, .uv_0 = {1.0f, 1.0f}},
-			Vertex{.position = {-0.5f, 0.5f, -0.5f}, .normal = {-1.0f, 0.0f, 0.0f}, .uv_0 = {0.0f, 1.0f}},
+				Vertex{.position = {-0.5f, -0.5f, -0.5f}, .normal = {-1.0f, 0.0f, 0.0f}, .uv_0 = {0.0f, 0.0f}},
+				Vertex{.position = {-0.5f, -0.5f, 0.5f}, .normal = {-1.0f, 0.0f, 0.0f}, .uv_0 = {1.0f, 0.0f}},
+				Vertex{.position = {-0.5f, 0.5f, 0.5f}, .normal = {-1.0f, 0.0f, 0.0f}, .uv_0 = {1.0f, 1.0f}},
+				Vertex{.position = {-0.5f, 0.5f, -0.5f}, .normal = {-1.0f, 0.0f, 0.0f}, .uv_0 = {0.0f, 1.0f}},
 
-			Vertex{.position = {0.5f, -0.5f, 0.5f}, .normal = {1.0f, 0.0f, 0.0f}, .uv_0 = {0.0f, 0.0f}},
-			Vertex{.position = {0.5f, -0.5f, -0.5f}, .normal = {1.0f, 0.0f, 0.0f}, .uv_0 = {1.0f, 0.0f}},
-			Vertex{.position = {0.5f, 0.5f, -0.5f}, .normal = {1.0f, 0.0f, 0.0f}, .uv_0 = {1.0f, 1.0f}},
-			Vertex{.position = {0.5f, 0.5f, 0.5f}, .normal = {1.0f, 0.0f, 0.0f}, .uv_0 = {0.0f, 1.0f}},
+				Vertex{.position = {0.5f, -0.5f, 0.5f}, .normal = {1.0f, 0.0f, 0.0f}, .uv_0 = {0.0f, 0.0f}},
+				Vertex{.position = {0.5f, -0.5f, -0.5f}, .normal = {1.0f, 0.0f, 0.0f}, .uv_0 = {1.0f, 0.0f}},
+				Vertex{.position = {0.5f, 0.5f, -0.5f}, .normal = {1.0f, 0.0f, 0.0f}, .uv_0 = {1.0f, 1.0f}},
+				Vertex{.position = {0.5f, 0.5f, 0.5f}, .normal = {1.0f, 0.0f, 0.0f}, .uv_0 = {0.0f, 1.0f}},
 
-			Vertex{.position = {-0.5f, 0.5f, 0.5f}, .normal = {0.0f, 1.0f, 0.0f}, .uv_0 = {0.0f, 0.0f}},
-			Vertex{.position = {0.5f, 0.5f, 0.5f}, .normal = {0.0f, 1.0f, 0.0f}, .uv_0 = {1.0f, 0.0f}},
-			Vertex{.position = {0.5f, 0.5f, -0.5f}, .normal = {0.0f, 1.0f, 0.0f}, .uv_0 = {1.0f, 1.0f}},
-			Vertex{.position = {-0.5f, 0.5f, -0.5f}, .normal = {0.0f, 1.0f, 0.0f}, .uv_0 = {0.0f, 1.0f}},
+				Vertex{.position = {-0.5f, 0.5f, 0.5f}, .normal = {0.0f, 1.0f, 0.0f}, .uv_0 = {0.0f, 0.0f}},
+				Vertex{.position = {0.5f, 0.5f, 0.5f}, .normal = {0.0f, 1.0f, 0.0f}, .uv_0 = {1.0f, 0.0f}},
+				Vertex{.position = {0.5f, 0.5f, -0.5f}, .normal = {0.0f, 1.0f, 0.0f}, .uv_0 = {1.0f, 1.0f}},
+				Vertex{.position = {-0.5f, 0.5f, -0.5f}, .normal = {0.0f, 1.0f, 0.0f}, .uv_0 = {0.0f, 1.0f}},
 
-			Vertex{.position = {-0.5f, -0.5f, -0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {0.0f, 0.0f}},
-			Vertex{.position = {0.5f, -0.5f, -0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {1.0f, 0.0f}},
-			Vertex{.position = {0.5f, -0.5f, 0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {1.0f, 1.0f}},
-			Vertex{.position = {-0.5f, -0.5f, 0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {0.0f, 1.0f}} };
+				Vertex{.position = {-0.5f, -0.5f, -0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {0.0f, 0.0f}},
+				Vertex{.position = {0.5f, -0.5f, -0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {1.0f, 0.0f}},
+				Vertex{.position = {0.5f, -0.5f, 0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {1.0f, 1.0f}},
+				Vertex{.position = {-0.5f, -0.5f, 0.5f}, .normal = {0.0f, -1.0f, 0.0f}, .uv_0 = {0.0f, 1.0f}} };
 
-		std::vector<uint32_t> indices = {
-			0, 1, 2, 2, 3, 0,
-			4, 5, 6, 6, 7, 4,
-			8, 9, 10, 10, 11, 8,
-			12, 13, 14, 14, 15, 12,
-			16, 17, 18, 18, 19, 16,
-			20, 21, 22, 22, 23, 20
+			std::vector<uint32_t> indices = {
+				0, 1, 2, 2, 3, 0,
+				4, 5, 6, 6, 7, 4,
+				8, 9, 10, 10, 11, 8,
+				12, 13, 14, 14, 15, 12,
+				16, 17, 18, 18, 19, 16,
+				20, 21, 22, 22, 23, 20
+			};
 		};
-	};
 
-	struct SphereData
-	{
+		struct SphereData
+		{
 
-	};
+		};
 
-	struct BasicShapesNodeVulkanObjects
+		struct BasicShapesNodeVulkanObjects
+		{
+			struct GraphicsPipelineData
+			{
+				struct PushConstantRange
+				{
+					uint64_t mvp_ptr;
+				};
+
+				VkPipeline pipeline;
+
+				struct DescHeap
+				{
+					Buffer buffer;
+				};
+
+				struct DescBuffer
+				{
+					Buffer buffer;
+					VkPipelineLayout pipeline_layout;
+				};
+
+				union
+				{
+					DescHeap desc_heap;
+					DescBuffer desc_buffer;
+				};
+			};
+
+			struct ComputePipelineData
+			{
+				struct PushConstantRange
+				{
+				};
+
+				VkPipeline pipeline;
+
+				struct DescHeap
+				{
+					Buffer buffer;
+				};
+
+				struct DescBuffer
+				{
+					Buffer buffer;
+					VkPipelineLayout pipeline_layout;
+				};
+
+				union
+				{
+					DescHeap desc_heap;
+					DescBuffer desc_buffer;
+				};
+			};
+
+			Buffer cube_vertex_buffer;
+			Buffer cube_index_buffer;
+			GraphicsPipelineData graphics_pipeline_data;
+			ComputePipelineData compute_pipeline_data;
+		};
+
+		struct BasicShapesNode
+		{
+			ImVec2 position;
+			int node_id;
+			int input_attr_id;
+			int output_attr_id;
+			std::vector<const char*> shape_names;
+			size_t selected_idx;
+		};
+	}
+	
+	namespace ScatterPointsNode
 	{
 		struct GraphicsPipelineData
 		{
@@ -123,26 +197,25 @@ namespace
 				DescBuffer desc_buffer;
 			};
 		};
-
-		Buffer cube_vertex_buffer;
-		Buffer cube_index_buffer;
-		GraphicsPipelineData graphics_pipeline_data;
-		ComputePipelineData compute_pipeline_data;
-	};
-
-	struct BasicShapesNode
-	{
-		ImVec2 position;
-		int node_id;
-		int input_attr_id;
-		int output_attr_id;
-		std::vector<const char*> shape_names;
-		size_t selected_idx;
-	};
-
-	CubeData cube_data;
-	BasicShapesNodeVulkanObjects bsn_vo;
-	std::vector<BasicShapesNode> basic_shape_nodes;
+		
+		struct ScatterPointsNodeVulkanObjects
+		{
+			GraphicsPipelineData graphics_pipeline_data;
+			ComputePipelineData compute_pipeline_data;
+		};
+		
+		struct ScatterPointsNode
+		{
+			ImVec2 position;
+			int node_id;
+			int input_attr_id;
+			int output_attr_id;
+		};
+	}
+	
+	BasicShapesNode::CubeData cube_data;
+	BasicShapesNode::BasicShapesNodeVulkanObjects bsn_vo;
+	std::vector<BasicShapesNode::BasicShapesNode> basic_shape_nodes;
 	std::pair<int, int> links;
 
 	int imnodes_id = 0;
@@ -466,6 +539,10 @@ void SceneGraph_Display()
 
 void SceneGraph_Render(VkCommandBuffer cmd_buff)
 {
+	// traverse each node of scene graph
+	// check for flags that will translate to either transfer, compute, graphics
+	// record the commands
+	// submit
 	vkCmdBindPipeline(cmd_buff, VK_PIPELINE_BIND_POINT_GRAPHICS, bsn_vo.graphics_pipeline_data.pipeline);
 
 	VkExtent2D extent = Surface_Extent();

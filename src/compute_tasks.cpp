@@ -117,7 +117,7 @@ void ComputeTask_AddImages_Create()
 	};
 
 	VkPipelineCreateFlags2CreateInfo pipeline_create_flags = {
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO,
+		.sType = VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO,
 	};
 
 	VkComputePipelineCreateInfo pipeline_create_info = {
@@ -129,7 +129,6 @@ void ComputeTask_AddImages_Create()
 	{
 		VkPhysicalDeviceDescriptorHeapPropertiesEXT desc_heap_props = PhysicalDeviceData_DescHeapProps();
 
-		VkDeviceSize desc_size = ALIGNED_SIZE(desc_heap_props.imageDescriptorSize, desc_heap_props.imageDescriptorAlignment);
 		VkDeviceSize total_heap_size = max(
 			ALIGNED_SIZE(desc_heap_props.imageDescriptorSize, desc_heap_props.imageDescriptorAlignment) * add_images.max_color_targets + 1 + 1,
 			desc_heap_props.minResourceHeapReservedRange
@@ -145,89 +144,6 @@ void ComputeTask_AddImages_Create()
 		pipeline_create_info.pNext = &pipeline_create_flags;
 		VK_CHECK("create AddImages pipeline", vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr, &add_images.pipeline));
 
-		//VkDeviceSize offset = 0;
-
-		//// color targets
-		//for (const auto& color_target : color_targets)
-		//{
-		//	const VkImageViewCreateInfo iv_ci = {
-		//		.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-		//		.image = color_target.image,
-		//		.viewType = VK_IMAGE_VIEW_TYPE_2D,
-		//		.format = VK_FORMAT_R32G32B32A32_SFLOAT,
-		//		.components = VK_COMPONENT_SWIZZLE_IDENTITY,
-		//		.subresourceRange = {
-		//			.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-		//			.levelCount = 1,
-		//			.layerCount = 1,
-		//		}
-		//	};
-
-		//	const VkImageDescriptorInfoEXT data = {
-		//		.sType = VK_STRUCTURE_TYPE_IMAGE_DESCRIPTOR_INFO_EXT,
-		//		.pView = &iv_ci,
-		//		.layout = VK_IMAGE_LAYOUT_GENERAL,
-		//	};
-
-		//	const VkResourceDescriptorInfoEXT resources = {
-		//		.sType = VK_STRUCTURE_TYPE_RESOURCE_DESCRIPTOR_INFO_EXT,
-		//		.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
-		//		.data = &data,
-		//	};
-
-		//	void* addr = reinterpret_cast<void*>(reinterpret_cast<uint64_t>(add_images.desc_heap.buffer.allocation_info.allocationInfo.pMappedData) + offset);
-		//	VkHostAddressRangeEXT host_addr_rng = {
-		//		.address = addr,
-		//		.size = desc_size,
-		//	};
-
-		//	VK_CHECK("write resource descriptors", vkWriteResourceDescriptorsEXT(Device_Device(), 1, &resources, &host_addr_rng));
-		//	offset += desc_size;
-		//}
-
-		//// gui target
-		//VkImageViewCreateInfo iv_ci = {
-		//	.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-		//	.image = gui_target.image,
-		//	.viewType = VK_IMAGE_VIEW_TYPE_2D,
-		//	.format = VK_FORMAT_R32G32B32A32_SFLOAT,
-		//	.components = VK_COMPONENT_SWIZZLE_IDENTITY,
-		//	.subresourceRange = {
-		//		.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-		//		.levelCount = 1,
-		//		.layerCount = 1,
-		//	}
-		//};
-
-		//const VkImageDescriptorInfoEXT data = {
-		//	.sType = VK_STRUCTURE_TYPE_IMAGE_DESCRIPTOR_INFO_EXT,
-		//	.pView = &iv_ci,
-		//	.layout = VK_IMAGE_LAYOUT_GENERAL,
-		//};
-
-		//const VkResourceDescriptorInfoEXT resources = {
-		//	.sType = VK_STRUCTURE_TYPE_RESOURCE_DESCRIPTOR_INFO_EXT,
-		//	.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
-		//	.data = &data,
-		//};
-		//void* addr = reinterpret_cast<void*>(reinterpret_cast<uint64_t>(add_images.desc_heap.buffer.allocation_info.allocationInfo.pMappedData) + offset);
-		//VkHostAddressRangeEXT host_addr_rng = {
-		//	.address = addr,
-		//	.size = desc_size,
-		//};
-
-		//VK_CHECK("write resource descriptors", vkWriteResourceDescriptorsEXT(Device_Device(), 1, &resources, &host_addr_rng));
-		//offset += desc_size;
-
-		//// final image
-		//iv_ci.image = final_image.image;
-
-		//addr = reinterpret_cast<void*>(reinterpret_cast<uint64_t>(add_images.desc_heap.buffer.allocation_info.allocationInfo.pMappedData) + offset);
-		//host_addr_rng.address = addr;
-		//host_addr_rng.size = desc_size;
-
-		//VK_CHECK("write resource descriptors", vkWriteResourceDescriptorsEXT(Device_Device(), 1, &resources, &host_addr_rng));
-		//offset += desc_size;
 	}
 	else if (descriptor_mode == EDescriptorMode::DescBuffer)
 	{
@@ -332,6 +248,94 @@ void ComputeTask_AddImages(const std::vector<Image>& color_targets, const Image&
 
 	if (descriptor_mode == EDescriptorMode::DescHeap)
 	{
+		VkPhysicalDeviceDescriptorHeapPropertiesEXT desc_heap_props = PhysicalDeviceData_DescHeapProps();
+
+		VkDeviceSize offset = 0;
+		VkDeviceSize desc_size = ALIGNED_SIZE(desc_heap_props.imageDescriptorSize, desc_heap_props.imageDescriptorAlignment);
+
+		// color targets
+		for (const auto& color_target : color_targets)
+		{
+			const VkImageViewCreateInfo iv_ci = {
+				.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+				.image = color_target.image,
+				.viewType = VK_IMAGE_VIEW_TYPE_2D,
+				.format = VK_FORMAT_R32G32B32A32_SFLOAT,
+				.components = VK_COMPONENT_SWIZZLE_IDENTITY,
+				.subresourceRange = {
+					.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+					.levelCount = 1,
+					.layerCount = 1,
+				}
+			};
+
+			const VkImageDescriptorInfoEXT data = {
+				.sType = VK_STRUCTURE_TYPE_IMAGE_DESCRIPTOR_INFO_EXT,
+				.pView = &iv_ci,
+				.layout = VK_IMAGE_LAYOUT_GENERAL,
+			};
+
+			const VkResourceDescriptorInfoEXT resources = {
+				.sType = VK_STRUCTURE_TYPE_RESOURCE_DESCRIPTOR_INFO_EXT,
+				.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+				.data = &data,
+			};
+
+			void* addr = reinterpret_cast<void*>(reinterpret_cast<uint64_t>(add_images.desc_heap.buffer.allocation_info.allocationInfo.pMappedData) + offset);
+			VkHostAddressRangeEXT host_addr_rng = {
+				.address = addr,
+				.size = desc_size,
+			};
+
+			VK_CHECK("write resource descriptors", vkWriteResourceDescriptorsEXT(Device_Device(), 1, &resources, &host_addr_rng));
+			offset += desc_size;
+		}
+
+		// gui target
+		VkImageViewCreateInfo iv_ci = {
+			.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+			.image = gui_target.image,
+			.viewType = VK_IMAGE_VIEW_TYPE_2D,
+			.format = VK_FORMAT_R32G32B32A32_SFLOAT,
+			.components = VK_COMPONENT_SWIZZLE_IDENTITY,
+			.subresourceRange = {
+				.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+				.levelCount = 1,
+				.layerCount = 1,
+			}
+		};
+
+		const VkImageDescriptorInfoEXT data = {
+			.sType = VK_STRUCTURE_TYPE_IMAGE_DESCRIPTOR_INFO_EXT,
+			.pView = &iv_ci,
+			.layout = VK_IMAGE_LAYOUT_GENERAL,
+		};
+
+		const VkResourceDescriptorInfoEXT resources = {
+			.sType = VK_STRUCTURE_TYPE_RESOURCE_DESCRIPTOR_INFO_EXT,
+			.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+			.data = &data,
+		};
+
+		void* addr = reinterpret_cast<void*>(reinterpret_cast<uint64_t>(add_images.desc_heap.buffer.allocation_info.allocationInfo.pMappedData) + offset);
+		VkHostAddressRangeEXT host_addr_rng = {
+			.address = addr,
+			.size = desc_size,
+		};
+
+		VK_CHECK("write resource descriptors", vkWriteResourceDescriptorsEXT(Device_Device(), 1, &resources, &host_addr_rng));
+		offset += desc_size;
+
+		// final image
+		iv_ci.image = final_image.image;
+
+		addr = reinterpret_cast<void*>(reinterpret_cast<uint64_t>(add_images.desc_heap.buffer.allocation_info.allocationInfo.pMappedData) + offset);
+		host_addr_rng.address = addr;
+		host_addr_rng.size = desc_size;
+
+		VK_CHECK("write resource descriptors", vkWriteResourceDescriptorsEXT(Device_Device(), 1, &resources, &host_addr_rng));
+		offset += desc_size;
+
 		const VkBindHeapInfoEXT bind_info = {
 			.sType = VK_STRUCTURE_TYPE_BIND_HEAP_INFO_EXT,
 			.heapRange = {
