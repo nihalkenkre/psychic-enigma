@@ -4,6 +4,7 @@
 #extension GL_EXT_nonuniform_qualifier : require
 
 #include "utils.glsl"
+#include "../../common/common.inc"
 
 layout(push_constant) uniform PushConstant {
     uint image_width;

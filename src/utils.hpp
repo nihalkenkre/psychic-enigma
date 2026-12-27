@@ -2,6 +2,8 @@
 
 #include <string>
 #include <volk.h>
+#include <cgltf.h>
+#include <cglm/cglm.h>
 
 #define SDL_CHECK(result)                \
     if (!result)                         \
@@ -30,3 +32,4 @@ inline static VkDeviceSize ALIGNED_SIZE(VkDeviceSize size, VkDeviceSize alignmen
 }
 
 void Utils_SetObjectName(VkDevice device, VkObjectType type, uint64_t handle, const std::string& name);
+void Utils_GetTransformForGLTFNode(const cgltf_node* node, mat4 xform);

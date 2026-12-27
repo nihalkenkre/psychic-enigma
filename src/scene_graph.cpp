@@ -14,6 +14,9 @@
 #define CGLTF_IMPLEMENTATION
 #include <cgltf.h>
 
+typedef uint32_t uint;
+#include <../common/common.inc>
+
 namespace
 {
 	struct Vertex
@@ -230,6 +233,28 @@ namespace
 			int node_id;
 			int input_attr_id;
 			int output_attr_id;
+
+			Buffer mesh_instances;
+			Buffer camera_instances;
+			Buffer light_instances;
+			Buffer meshes;
+			Buffer lights;
+			Buffer cameras;
+			Buffer positions;
+			Buffer vertex_data;
+			Buffer materials;
+			Buffer textures;
+			Buffer images;
+
+			size_t mesh_instances_count = 0;
+			size_t camera_instances_count = 0;
+			size_t light_instances_count = 0;
+			size_t meshes_count = 0;
+			size_t cameras_count = 0;
+			size_t lights_count = 0;
+			size_t materials_count = 0;
+			size_t textures_count = 0;
+			size_t images_count = 0;
 		};
 	}
 
@@ -586,6 +611,7 @@ void SceneGraph_Display()
 		IGFD::FileDialogConfig config;
 		config.path = ".";
 
+
 		ImGuiFileDialog::Instance()->openDialog("GLTFDlg", "Choose GLTF File", ".glb,.gltf", config);
 
 		if (ImGuiFileDialog::Instance()->display("GLTFDlg"))
@@ -593,7 +619,51 @@ void SceneGraph_Display()
 			if (ImGuiFileDialog::Instance()->isOk())
 			{
 				std::string file_path = ImGuiFileDialog::Instance()->getFilePathName();
-				printf("%s\n", file_path.c_str());
+
+				cgltf_options options = {};
+				cgltf_data* gltf = {};
+
+				if (cgltf_parse_file(&options, file_path.c_str(), &gltf) != cgltf_result_success ||
+					cgltf_load_buffers(&options, gltf, file_path.c_str()) != cgltf_result_success ||
+					cgltf_validate(gltf) != cgltf_result_success)
+				{
+					printf("Could not load cgltf from %s\n", file_path.c_str());
+				}
+				else
+				{
+					for (size_t n = 0; n < gltf->nodes_count; ++n)
+					{
+						cgltf_node* curr_node = gltf->nodes + n;
+						GLTFNode::GLTFNode gltf_node = {};
+
+						std::vector<NodeInstance> mesh_instances;
+						std::vector<NodeInstance> camera_instances;
+						std::vector<NodeInstance> light_instances;
+
+						if (curr_node->mesh)
+						{
+							NodeInstance mesh_instance = { .node_index = static_cast<uint>(cgltf_mesh_index(gltf, curr_node->mesh)) };
+							Utils_GetTransformForGLTFNode(curr_node, mesh_instance.matrix);
+
+							mesh_instances.push_back(mesh_instance);
+							++gltf_node.mesh_instances_count;
+						}
+						else if (curr_node->camera)
+						{
+							NodeInstance camera_instance = { .node_index = static_cast<uint>(cgltf_camera_index(gltf, curr_node->camera)) };
+							Utils_GetTransformForGLTFNode(curr_node, camera_instance.matrix);
+							camera_instances.push_back(camera_instance);
+							++gltf_node.camera_instances_count;
+						}
+						else if (curr_node->light)
+						{
+							NodeInstance light_instance = { .node_index = static_cast<uint>(cgltf_light_index(gltf, curr_node->light)) };
+							Utils_GetTransformForGLTFNode(curr_node, light_instance.matrix);
+							light_instances.push_back(light_instance);
+							++gltf_node.light_instances_count;
+						}
+					}
+				}
 
 				//events.FileOpen.user.data1 = reinterpret_cast<void*>((char*)file_path.c_str());
 				//SDL_CHECK(SDL_PushEvent(&events.FileOpen));
@@ -604,6 +674,7 @@ void SceneGraph_Display()
 			should_show_gltf_file_dialog = false;
 		}
 	}
+
 }
 
 void SceneGraph_Render(VkCommandBuffer cmd_buff)
