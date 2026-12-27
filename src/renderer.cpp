@@ -189,7 +189,7 @@ static int ComputeThread(void* ptr)
 	while (SDL_GetAtomicInt(&is_shutting_down) != 1)
 	{
 		ComputeTask_Begin();
-		ComputeTask_AddImages({color_target}, gui_target, final_image);
+		ComputeTask_AddImages({ color_target }, gui_target, final_image);
 		ComputeTask_End();
 
 		SDL_LockMutex(compute_mut);

@@ -6,6 +6,7 @@
 #include <volk.h>
 #include <imgui.h>
 #include <imgui_impl_vulkan.h>
+#include <ImGuiFileDialog.h>
 #include <imnodes.h>
 #include <imgui_impl_sdl3.h>
 #include <SDL3/SDL_vulkan.h>
@@ -114,9 +115,34 @@ void GUI_Render(VkCommandBuffer cmd_buff)
 			ImGui::EndPopup();
 		}
 		ImNodes::EndNodeEditor();
+
+		ImGui::End();
 	}
 
-	ImGui::End();
+	//if (ImGui::Begin("Awesome Panel"))
+	//{
+	//	if (ImGui::Button("Load GLTF"))
+	//	{
+	//		IGFD::FileDialogConfig config;
+	//		config.path = ".";
+
+	//		ImGuiFileDialog::Instance()->openDialog("GLTFDlg", "Choose GLTF File", ".glb,.gltf", config);
+	//	}
+
+	//	if (ImGuiFileDialog::Instance()->display("GLTFDlg"))
+	//	{
+	//		if (ImGuiFileDialog::Instance()->isOk())
+	//		{
+	//			std::string file_path = ImGuiFileDialog::Instance()->getFilePathName();
+
+	//			//events.FileOpen.user.data1 = reinterpret_cast<void*>((char*)file_path.c_str());
+	//			//SDL_CHECK(SDL_PushEvent(&events.FileOpen));
+	//		}
+
+	//		ImGuiFileDialog::Instance()->close();
+	//	}
+	//	ImGui::End();
+	//}
 
 	ImGui::EndFrame();
 	ImGui::Render();
