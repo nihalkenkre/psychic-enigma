@@ -1,7 +1,5 @@
 #include "scene_graph.hpp"
 
-#include <format>
-
 #include "vulkan_objects.hpp"
 #include "utils.hpp"
 #include "tasks.hpp"
@@ -9,8 +7,12 @@
 #include <vector>
 #include <imgui.h>
 #include <imnodes.h>
-#include <vulkan/vulkan_core.h>
+#include <ImGuiFileDialog.h>
+
 #include <cglm/struct.h>
+
+#define CGLTF_IMPLEMENTATION
+#include <cgltf.h>
 
 namespace
 {
@@ -205,6 +207,7 @@ namespace
 		struct ScatterPointsNode
 		{
 			ImVec2 position;
+
 			int node_id;
 			int input_attr_id;
 			int output_attr_id;
@@ -218,9 +221,19 @@ namespace
 
 	int imnodes_id = 0;
 
-	struct GLTFNode {
+	namespace GLTFNode
+	{
+		struct GLTFNode
+		{
+			ImVec2 position;
 
-	};
+			int node_id;
+			int input_attr_id;
+			int output_attr_id;
+		};
+	}
+
+	std::vector<GLTFNode::GLTFNode> gltf_nodes;
 }
 
 void SceneGraph_BasicShapesNode_GraphicsPipeline_Create()
@@ -503,7 +516,16 @@ void SceneGraph_AddBasicShapeNode(ImVec2 position)
 }
 
 void SceneGraph_AddGLTFNode(ImVec2 position)
-{}
+{
+	gltf_nodes.push_back(
+		{
+			.position = position,
+			.node_id = imnodes_id++,
+			.input_attr_id = imnodes_id++,
+			.output_attr_id = imnodes_id++,
+		}
+		);
+}
 
 void SceneGraph_Display()
 {
@@ -539,6 +561,48 @@ void SceneGraph_Display()
 		ImGui::Text("Mesh");
 		ImNodes::EndOutputAttribute();
 		ImNodes::EndNode();
+	}
+
+	static bool should_show_gltf_file_dialog = false;
+
+	for (const auto& gltf : gltf_nodes)
+	{
+		ImNodes::BeginNode(gltf.node_id);
+
+		ImNodes::BeginNodeTitleBar();
+		ImGui::Text("GLTF");
+		ImNodes::EndNodeTitleBar();
+
+		if (ImGui::Button("Load"))
+		{
+			should_show_gltf_file_dialog = true;
+		}
+
+		ImNodes::EndNode();
+	}
+
+	if (should_show_gltf_file_dialog)
+	{
+		IGFD::FileDialogConfig config;
+		config.path = ".";
+
+		ImGuiFileDialog::Instance()->openDialog("GLTFDlg", "Choose GLTF File", ".glb,.gltf", config);
+
+		if (ImGuiFileDialog::Instance()->display("GLTFDlg"))
+		{
+			if (ImGuiFileDialog::Instance()->isOk())
+			{
+				std::string file_path = ImGuiFileDialog::Instance()->getFilePathName();
+				printf("%s\n", file_path.c_str());
+
+				//events.FileOpen.user.data1 = reinterpret_cast<void*>((char*)file_path.c_str());
+				//SDL_CHECK(SDL_PushEvent(&events.FileOpen));
+			}
+
+			ImGuiFileDialog::Instance()->close();
+
+			should_show_gltf_file_dialog = false;
+		}
 	}
 }
 

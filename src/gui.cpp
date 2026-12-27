@@ -112,6 +112,11 @@ void GUI_Render(VkCommandBuffer cmd_buff)
 			{
 				SceneGraph_AddBasicShapeNode(ImGui::GetMousePos());
 			}
+			if (ImGui::Selectable("GLTF"))
+			{
+				SceneGraph_AddGLTFNode(ImGui::GetMousePos());
+			}
+
 			ImGui::EndPopup();
 		}
 		ImNodes::EndNodeEditor();
