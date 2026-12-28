@@ -4,6 +4,7 @@
 #include "compute_tasks.hpp"
 #include "transfer_tasks.hpp"
 #include "tasks.hpp"
+#include "renderer_tasks.hpp"
 #include "utils.hpp"
 #include "gui.hpp"
 
@@ -26,7 +27,7 @@ namespace {
 	SDL_Mutex* transfer_mut;
 
 	Renderer renderer = {};
-	Task renderer_task = {};
+	RendererTask renderer_task = {};
 
 	Image color_target = {};
 	Image gui_target = {};
@@ -79,10 +80,18 @@ void Renderer_Create(SDL_Window* window)
 
 	//GraphicsTask_Create(Swapchain_MaxFramesInFlight(), VkExtent3D{.width = surface_extent.width, .height = surface_extent.height, .depth = 1});
 	//ComputeTask_Create(Swapchain_MaxFramesInFlight());
-	//TransferTask_Create(Swapchain_MaxFramesInFlight());
+	TransferTask_Create(Swapchain_MaxFramesInFlight());
 
-	Task_Create(renderer_task, Device_Graphics_Queue(), PhysicalDeviceData_GraphicsQueueFamilyIndex(), Swapchain_MaxFramesInFlight(), "renderer task");
-	Task_AddImages_Create();
+	TransferTask_Begin();
+	TransferTask_ChangeImageLayout(color_target.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, VK_ACCESS_2_NONE);
+	TransferTask_ChangeImageLayout(gui_target.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, VK_ACCESS_2_NONE);
+	TransferTask_ChangeImageLayout(final_image.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, VK_ACCESS_2_NONE);
+	TransferTask_ChangeImageLayout(depth_image.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, VK_ACCESS_2_NONE);
+	TransferTask_End();
+	TransferTask_Submit();
+
+	RendererTask_Create(renderer_task, Device_Graphics_Queue(), PhysicalDeviceData_GraphicsQueueFamilyIndex(), Swapchain_MaxFramesInFlight(), "renderer task");
+	RendererTask_AddImages_Create();
 	//SceneGraph_Create(renderer_task);
 }
 
@@ -91,11 +100,11 @@ void Renderer_OnWindowResized()
 	VK_CHECK("device wait idle", vkDeviceWaitIdle(Device_Device()));
 
 	const VkSemaphore semaphores[] = {
-		Task_Semaphore(renderer_task),
+		RendererTask_Semaphore(renderer_task),
 	};
 
 	const uint64_t values[] = {
-		Task_SemaphoreValue(renderer_task),
+		RendererTask_SemaphoreValue(renderer_task),
 	};
 
 	const VkSemaphoreWaitInfo wait_infos[] = {
@@ -241,21 +250,28 @@ void Renderer_Event(SDL_Event* event)
 
 void Renderer_Render()
 {
-	Task_Begin(renderer_task);
-	Task_BeginRenderPass(renderer_task, { color_target }, depth_image, VkRect2D{ .extent = Surface_Extent() });
+	RendererTask_Begin(renderer_task);
+	RendererTask_BeginRenderPass(renderer_task, { color_target }, depth_image, VkRect2D{ .extent = Surface_Extent() });
 	// Task_RenderSceneGraph(renderer_task);
-	Task_EndRenderPass(renderer_task);
-	Task_BeginGUIRenderPass(renderer_task, gui_target, VkRect2D{ .extent = Surface_Extent() });
-	Task_RenderGUI(renderer_task);
-	Task_EndGUIRenderPass(renderer_task);
-	Task_AddImages(renderer_task, { color_target }, gui_target, final_image);
-	Task_BlitImageToSwapchain(renderer_task, final_image.image, VK_IMAGE_LAYOUT_GENERAL);
-	Task_End(renderer_task);
+	RendererTask_EndRenderPass(renderer_task);
+	RendererTask_BeginGUIRenderPass(renderer_task, gui_target, VkRect2D{ .extent = Surface_Extent() });
+	RendererTask_RenderGUI(renderer_task);
+	RendererTask_EndGUIRenderPass(renderer_task);
+	RendererTask_AddImages(renderer_task, { color_target }, gui_target, final_image);
+	RendererTask_BlitImageToSwapchain(renderer_task, final_image.image, VK_IMAGE_LAYOUT_GENERAL);
+	RendererTask_End(renderer_task);
 
-	Task_Submit(renderer_task, {}, {});
-	Task_Present(renderer_task);
+	const VkSemaphoreSubmitInfo wait_sem_info = {
+		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+		.semaphore = TransferTask_Semaphore(),
+		.value = TransferTask_SemaphoreValue(),
+		.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
+	};
 
-	Task_NextFrame(renderer_task);
+	RendererTask_Submit(renderer_task, {}, {});
+	RendererTask_Present(renderer_task);
+
+	RendererTask_NextFrame(renderer_task);
 	Swapchain_NextFrame();
 }
 
@@ -276,9 +292,9 @@ void Renderer_Destroy()
 	Allocator_Image_Destroy(gui_target);
 	Allocator_Image_Destroy(color_target);
 
-	Task_AddImages_Destroy();
-	Task_Destroy(renderer_task);
-	//TransferTask_Destroy();
+	RendererTask_AddImages_Destroy();
+	RendererTask_Destroy(renderer_task);
+	TransferTask_Destroy();
 	//ComputeTask_Destroy();
 	//GraphicsTask_Destroy();
 

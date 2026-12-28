@@ -741,12 +741,12 @@ void Task_CopyBufferToBuffer(const Task& task, const Buffer src_buffer, const Bu
 
 void Task_End(const Task& task)
 {
-	Task_ChangeImageLayout(
-		task, Swapchain_Image(swapchain_image_index),
-		VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-		VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
-		VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, 0
-	);
+	//Task_ChangeImageLayout(
+	//	task, Swapchain_Image(swapchain_image_index),
+	//	VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+	//	VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+	//	VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, 0
+	//);
 
 	VK_CHECK("end task", vkEndCommandBuffer(Task_CommandBuffer(task)));
 }
@@ -762,13 +762,13 @@ void Task_Submit(Task& task, std::vector<VkSemaphoreSubmitInfo> wait_sem_infos, 
 		}
 		);
 
-	wait_sem_infos.push_back(
-		{
-			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-			.semaphore = Swapchain_AcqSigSem(),
-			.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
-		}
-		);
+	//wait_sem_infos.push_back(
+	//	{
+	//		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+	//		.semaphore = Swapchain_AcqSigSem(),
+	//		.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
+	//	}
+	//	);
 
 	const VkCommandBufferSubmitInfo cmd_buff_infos[] = {
 		{
@@ -777,21 +777,21 @@ void Task_Submit(Task& task, std::vector<VkSemaphoreSubmitInfo> wait_sem_infos, 
 		}
 	};
 
-	 sig_sem_infos.push_back(
-	 	{
-	 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-	 		.semaphore = Task_Semaphore(task),
-	 		.value = ++Task_SemaphoreValue(task),
-	 		.stageMask = VK_PIPELINE_STAGE_2_BLIT_BIT,
-	 	}
-	 	);
-	 sig_sem_infos.push_back(
-	 	{
-	 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-	 		.semaphore = Swapchain_PrsntWaitSem(),
-	 		.stageMask = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
-	 	}
-	 	);
+	sig_sem_infos.push_back(
+		{
+			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+			.semaphore = Task_Semaphore(task),
+			.value = Task_SemaphoreValue(task) + 1,
+			.stageMask = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
+		}
+		);
+	//sig_sem_infos.push_back(
+	//	{
+	//		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+	//		.semaphore = Swapchain_PrsntWaitSem(),
+	//		.stageMask = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
+	//	}
+	//	);
 
 	const VkSubmitInfo2 submit_infos[] = {
 		{
@@ -840,6 +840,7 @@ void Task_Present(Task& task)
 void Task_NextFrame(Task& task)
 {
 	task.current_frame = (task.current_frame + 1) % task.max_frames_in_flight;
+	++Task_SemaphoreValue(task);
 }
 
 void Task_AddImages_Destroy()
