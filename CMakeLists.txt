@@ -17,7 +17,7 @@ source_group("ImGui" FILES ${IMGUI_SRCS})
 source_group("ImGuiFileDialog" FILES ${IMGUI_FILE_DLG_SRCS})
 source_group("ImNodes" FILES ${IMNODES_SRCS})
 source_group("Shaders/GLSL" FILES ${GLSL_SRCS})
-source_group("Common", FILES ${COMMON_SRCS})
+source_group("Common" FILES ${COMMON_SRCS})
 source_group("Build" FILES ${BUILD_SRCS})
 
 add_executable(${PROJECT_NAME} ${PROJECT_SRCS} ${IMGUI_SRCS} ${IMGUI_FILE_DLG_SRCS} ${IMNODES_SRCS} ${VOLK_SRCS} ${GLSL_SRCS} ${COMMON_SRCS} ${BUILD_SRCS})
