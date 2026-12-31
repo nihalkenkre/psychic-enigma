@@ -80,7 +80,7 @@ void Renderer_Create(SDL_Window* window)
 
 	//GraphicsTask_Create(Swapchain_MaxFramesInFlight(), VkExtent3D{.width = surface_extent.width, .height = surface_extent.height, .depth = 1});
 	//ComputeTask_Create(Swapchain_MaxFramesInFlight());
-	TransferTask_Create(Swapchain_MaxFramesInFlight());
+	TransferTask_Create(Swapchain_ImageCount() + 2);
 
 	TransferTask_Begin();
 	TransferTask_ChangeImageLayout(color_target.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, VK_ACCESS_2_NONE);
@@ -89,8 +89,9 @@ void Renderer_Create(SDL_Window* window)
 	TransferTask_ChangeImageLayout(depth_image.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, VK_ACCESS_2_NONE);
 	TransferTask_End();
 	TransferTask_Submit();
+	TransferTask_NextFrame();
 
-	RendererTask_Create(renderer_task, Device_Graphics_Queue(), PhysicalDeviceData_GraphicsQueueFamilyIndex(), Swapchain_MaxFramesInFlight(), "renderer task");
+	RendererTask_Create(renderer_task, Device_Graphics_Queue(), PhysicalDeviceData_GraphicsQueueFamilyIndex(), Swapchain_ImageCount() + 5, "renderer task");
 	RendererTask_AddImages_Create();
 	//SceneGraph_Create(renderer_task);
 }

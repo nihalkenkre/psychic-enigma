@@ -52,11 +52,12 @@ void Device_Destroy();
 
 void Swapchain_Create();
 VkSwapchainKHR Swapchain_Swapchain();
+void Swapchain_SetAcqImageIndex(uint32_t acq_image_index);
+uint32_t Swapchain_GetAcqImageIndex();
 VkSemaphore Swapchain_AcqSigSem();
 VkSemaphore Swapchain_PrsntWaitSem();
-uint32_t Swapchain_MaxFramesInFlight();
 uint32_t Swapchain_ImageCount();
-VkImage Swapchain_Image(uint32_t image_index);
+VkImage Swapchain_Image();
 void Swapchain_NextFrame();
 void Swapchain_Destroy();
 

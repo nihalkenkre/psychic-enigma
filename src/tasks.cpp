@@ -649,7 +649,7 @@ void Task_BlitImageToSwapchain(const Task& task, const VkImage src_image, const 
 	);
 
 	Task_ChangeImageLayout(
-		task, Swapchain_Image(swapchain_image_index),
+		task, Swapchain_Image(),
 		VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL,
 		VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT_KHR, 0,
 		VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT
@@ -673,7 +673,7 @@ void Task_BlitImageToSwapchain(const Task& task, const VkImage src_image, const 
 		.sType = VK_STRUCTURE_TYPE_BLIT_IMAGE_INFO_2,
 		.srcImage = src_image,
 		.srcImageLayout = src_image_layout,
-		.dstImage = Swapchain_Image(swapchain_image_index),
+		.dstImage = Swapchain_Image(),
 		.dstImageLayout = VK_IMAGE_LAYOUT_GENERAL,
 		.regionCount = 1,
 		.pRegions = &region,
@@ -839,8 +839,8 @@ void Task_Present(Task& task)
 
 void Task_NextFrame(Task& task)
 {
-	task.current_frame = (task.current_frame + 1) % task.max_frames_in_flight;
 	++Task_SemaphoreValue(task);
+	task.current_frame = (task.current_frame + 1) % task.max_frames_in_flight;
 }
 
 void Task_AddImages_Destroy()

@@ -62,7 +62,7 @@ void GUI_Create(SDL_Window* window)
 		.Queue = Device_Graphics_Queue(),
 		.DescriptorPool = descriptor_pool,
 		.MinImageCount = Surface_MinImageCount(),
-		.ImageCount = Swapchain_MaxFramesInFlight(),
+		.ImageCount = Swapchain_ImageCount(),
 		.PipelineInfoMain = {
 			.PipelineRenderingCreateInfo = {
 				.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,

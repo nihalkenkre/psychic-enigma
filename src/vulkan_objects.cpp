@@ -32,8 +32,8 @@ struct SwapchainData {
 	std::vector<VkSemaphore> acq_sig_sems;
 	std::vector<VkSemaphore> prsnt_wait_sems;
 
-	uint32_t max_frames_in_flight;
 	uint32_t current_frame_in_flight;
+	uint32_t acq_image_index;
 };
 
 namespace {
@@ -577,8 +577,6 @@ void Swapchain_Create()
 		.oldSwapchain = VK_NULL_HANDLE,
 	};
 
-	swapchain_data.max_frames_in_flight = create_info.minImageCount + EXTRA_FRAMES_IN_FLIGHT;
-
 	VK_CHECK("create swapchain", vkCreateSwapchainKHR(device, &create_info, nullptr, &swapchain_data.swapchain));
 	VK_CHECK("get swapchain images", vkGetSwapchainImagesKHR(device, swapchain_data.swapchain, &swapchain_data.image_count, nullptr));
 
@@ -607,10 +605,10 @@ void Swapchain_Create()
 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
 	};
 
-	swapchain_data.acq_sig_sems.resize(swapchain_data.max_frames_in_flight);
-	swapchain_data.prsnt_wait_sems.resize(swapchain_data.max_frames_in_flight);
+	swapchain_data.acq_sig_sems.resize(swapchain_data.image_count);
+	swapchain_data.prsnt_wait_sems.resize(swapchain_data.image_count);
 
-	for (uint32_t i = 0; i < swapchain_data.max_frames_in_flight; ++i)
+	for (uint32_t i = 0; i < swapchain_data.image_count; ++i)
 	{
 		VK_CHECK("create acq sig sem", vkCreateSemaphore(device, &sem_ci, nullptr, swapchain_data.acq_sig_sems.data() + i));
 		VK_CHECK("create prsnt wait sem", vkCreateSemaphore(device, &sem_ci, nullptr, swapchain_data.prsnt_wait_sems.data() + i));
@@ -625,7 +623,7 @@ void Swapchain_Create()
 		Utils_SetObjectName(device, VK_OBJECT_TYPE_IMAGE_VIEW, reinterpret_cast<uint64_t>(swapchain_data.image_views[i]), std::string("swapchain image view ").append(std::to_string(i)).c_str());
 	}
 
-	for (uint32_t i = 0; i < swapchain_data.max_frames_in_flight; ++i)
+	for (uint32_t i = 0; i < swapchain_data.image_count; ++i)
 	{
 		Utils_SetObjectName(device, VK_OBJECT_TYPE_SEMAPHORE, reinterpret_cast<uint64_t>(swapchain_data.acq_sig_sems[i]), std::string("swapchain acq sig sem ").append(std::to_string(i)).c_str());
 		Utils_SetObjectName(device, VK_OBJECT_TYPE_SEMAPHORE, reinterpret_cast<uint64_t>(swapchain_data.prsnt_wait_sems[i]), std::string("swapchain prsnt wait sem ").append(std::to_string(i)).c_str());
@@ -638,6 +636,16 @@ VkSwapchainKHR Swapchain_Swapchain()
 	return swapchain_data.swapchain;
 }
 
+void Swapchain_SetAcqImageIndex(uint32_t acq_image_index)
+{
+	swapchain_data.acq_image_index = acq_image_index;
+}
+
+uint32_t Swapchain_GetAcqImageIndex()
+{
+	return swapchain_data.acq_image_index;
+}
+
 VkSemaphore Swapchain_AcqSigSem()
 {
 	return swapchain_data.acq_sig_sems.at(swapchain_data.current_frame_in_flight);
@@ -648,14 +656,9 @@ VkSemaphore Swapchain_PrsntWaitSem()
 	return swapchain_data.prsnt_wait_sems.at(swapchain_data.current_frame_in_flight);
 }
 
-VkImage Swapchain_Image(uint32_t image_index)
+VkImage Swapchain_Image()
 {
-	return swapchain_data.images.at(image_index);
-}
-
-uint32_t Swapchain_MaxFramesInFlight()
-{
-	return swapchain_data.max_frames_in_flight;
+	return swapchain_data.images.at(swapchain_data.acq_image_index);
 }
 
 uint32_t Swapchain_ImageCount()
@@ -665,7 +668,7 @@ uint32_t Swapchain_ImageCount()
 
 void Swapchain_NextFrame()
 {
-	swapchain_data.current_frame_in_flight = (swapchain_data.current_frame_in_flight + 1) % swapchain_data.max_frames_in_flight;
+	swapchain_data.current_frame_in_flight = (swapchain_data.current_frame_in_flight + 1) % swapchain_data.image_count;
 }
 
 void Swapchain_Destroy()
@@ -677,7 +680,7 @@ void Swapchain_Destroy()
 			vkDestroyImageView(device, image_view, nullptr);
 		}
 
-		for (uint32_t i = 0; i < swapchain_data.max_frames_in_flight; ++i)
+		for (uint32_t i = 0; i < swapchain_data.image_count; ++i)
 		{
 			vkDestroySemaphore(device, swapchain_data.acq_sig_sems[i], nullptr);
 			vkDestroySemaphore(device, swapchain_data.prsnt_wait_sems[i], nullptr);

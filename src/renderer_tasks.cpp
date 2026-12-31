@@ -93,7 +93,6 @@ namespace
 
 	AddImages add_images = {};
 	BasicShapesNode basic_shapes_node = {};
-	uint32_t swapchain_image_index = 0;
 }
 
 void RendererTask_Create(RendererTask& task, VkQueue queue, const uint32_t queue_family_index, const uint32_t max_frames_in_flight, const std::string& name)
@@ -632,7 +631,10 @@ void RendererTask_BlitImageToSwapchain(const RendererTask& task, const VkImage s
 		.deviceMask = 1,
 	};
 
-	VK_CHECK("acq next image index", vkAcquireNextImage2KHR(Device_Device(), &acq_info, &swapchain_image_index));
+	uint32_t acq_image_index = 0;
+	VK_CHECK("acq next image index", vkAcquireNextImage2KHR(Device_Device(), &acq_info, &acq_image_index));
+
+	Swapchain_SetAcqImageIndex(acq_image_index);
 
 	RendererTask_ChangeImageLayout(
 		task,
@@ -643,7 +645,7 @@ void RendererTask_BlitImageToSwapchain(const RendererTask& task, const VkImage s
 	);
 
 	RendererTask_ChangeImageLayout(
-		task, Swapchain_Image(swapchain_image_index),
+		task, Swapchain_Image(),
 		VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL,
 		VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT_KHR, 0,
 		VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT
@@ -667,7 +669,7 @@ void RendererTask_BlitImageToSwapchain(const RendererTask& task, const VkImage s
 		.sType = VK_STRUCTURE_TYPE_BLIT_IMAGE_INFO_2,
 		.srcImage = src_image,
 		.srcImageLayout = src_image_layout,
-		.dstImage = Swapchain_Image(swapchain_image_index),
+		.dstImage = Swapchain_Image(),
 		.dstImageLayout = VK_IMAGE_LAYOUT_GENERAL,
 		.regionCount = 1,
 		.pRegions = &region,
@@ -736,7 +738,7 @@ void RendererTask_CopyBufferToBuffer(const RendererTask& task, const Buffer src_
 void RendererTask_End(const RendererTask& task)
 {
 	RendererTask_ChangeImageLayout(
-		task, Swapchain_Image(swapchain_image_index),
+		task, Swapchain_Image(),
 		VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
 		VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
 		VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, 0
@@ -819,13 +821,15 @@ void RendererTask_Present(RendererTask& task)
 	VkSemaphore prsnt_wait_sem = Swapchain_PrsntWaitSem();
 	VkSwapchainKHR swapchain = Swapchain_Swapchain();
 
+	uint32_t acq_image_index = Swapchain_GetAcqImageIndex();
+
 	const VkPresentInfoKHR present_info = {
 		.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
 		.waitSemaphoreCount = 1,
 		.pWaitSemaphores = &prsnt_wait_sem,
 		.swapchainCount = 1,
 		.pSwapchains = &swapchain,
-		.pImageIndices = &swapchain_image_index,
+		.pImageIndices = &acq_image_index,
 	};
 
 	VK_CHECK("queue present", vkQueuePresentKHR(task.queue, &present_info));
