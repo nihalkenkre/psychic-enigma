@@ -2,7 +2,6 @@
 
 #include "vulkan_objects.hpp"
 #include "utils.hpp"
-#include "tasks.hpp"
 
 #include <vector>
 #include <imgui.h>
@@ -259,12 +258,13 @@ namespace
 	}
 
 	std::vector<GLTFNode::GLTFNode> gltf_nodes;
+	VkResult result = VK_SUCCESS;
 }
 
 void SceneGraph_BasicShapesNode_GraphicsPipeline_Create()
 {
-	VkShaderModule vertex_shader_module = ShaderModule_Create("shaders\\glsl\\basic_shapes_node.vert.glsl.spv");
-	VkShaderModule fragment_shader_module = ShaderModule_Create("shaders\\glsl\\basic_shapes_node.frag.glsl.spv");
+	VkShaderModule vertex_shader_module = ShaderModule_Create("\\shaders\\glsl\\basic_shapes_node.vert.glsl.spv");
+	VkShaderModule fragment_shader_module = ShaderModule_Create("\\shaders\\glsl\\basic_shapes_node.frag.glsl.spv");
 
 	VkDevice device = Device_Device();
 
@@ -284,7 +284,7 @@ void SceneGraph_BasicShapesNode_GraphicsPipeline_Create()
 			.pPushConstantRanges = &pc_rng
 		};
 
-		VK_CHECK("create basic shapes node graphics pipeline layout", vkCreatePipelineLayout(device, &gfx_pl_ci, nullptr, &bsn_vo.graphics_pipeline_data.desc_buffer.pipeline_layout));
+		VK_CHECK(vkCreatePipelineLayout(device, &gfx_pl_ci, nullptr, &bsn_vo.graphics_pipeline_data.desc_buffer.pipeline_layout));
 
 #ifdef _DEBUG
 		Utils_SetObjectName(device, VK_OBJECT_TYPE_PIPELINE_LAYOUT, reinterpret_cast<uint64_t>(bsn_vo.graphics_pipeline_data.desc_buffer.pipeline_layout), "BasicShapesNode graphics pipeline layout");
@@ -445,7 +445,7 @@ void SceneGraph_BasicShapesNode_GraphicsPipeline_Create()
 		.layout = bsn_vo.graphics_pipeline_data.desc_buffer.pipeline_layout
 	};
 
-	VK_CHECK("create basic shapes node graphics pipeline", vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &gfx_p_ci, nullptr, &bsn_vo.graphics_pipeline_data.pipeline));
+	VK_CHECK(vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &gfx_p_ci, nullptr, &bsn_vo.graphics_pipeline_data.pipeline));
 
 #ifdef _DEBUG
 	Utils_SetObjectName(device, VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64_t>(bsn_vo.graphics_pipeline_data.pipeline), "BasicShapesNode graphics pipeline");
@@ -455,7 +455,7 @@ void SceneGraph_BasicShapesNode_GraphicsPipeline_Create()
 	vkDestroyShaderModule(device, fragment_shader_module, nullptr);
 }
 
-void SceneGraph_BasicShapesNode_CubeBuffer_Create(Task& task)
+void SceneGraph_BasicShapesNode_CubeBuffer_Create(RendererTask& task)
 {
 	Buffer staging_cube_vertex_buffer = Allocator_Buffer_Create(
 		(cube_data.vertices.size() * sizeof(Vertex)),
@@ -494,18 +494,18 @@ void SceneGraph_BasicShapesNode_CubeBuffer_Create(Task& task)
 		cube_data.indices.size() * sizeof(uint32_t)
 	);
 
-	Task_Begin(task);
-	Task_CopyBufferToBuffer(task, staging_cube_vertex_buffer, bsn_vo.cube_vertex_buffer);
-	Task_CopyBufferToBuffer(task, staging_cube_index_buffer, bsn_vo.cube_index_buffer);
-	Task_End(task);
-	Task_Submit(task, {}, {});
+	RendererTask_Begin(task);
+	RendererTask_CopyBufferToBuffer(task, staging_cube_vertex_buffer, bsn_vo.cube_vertex_buffer);
+	RendererTask_CopyBufferToBuffer(task, staging_cube_index_buffer, bsn_vo.cube_index_buffer);
+	RendererTask_End(task);
+	RendererTask_Submit(task, {}, {});
 
 	const VkSemaphore semaphores[] = {
-		Task_Semaphore(task),
+		RendererTask_Semaphore(task),
 	};
 
 	const uint64_t values[] = {
-		Task_SemaphoreValue(task)
+		RendererTask_SemaphoreValue(task)
 	};
 
 	const VkSemaphoreWaitInfo wait_info = {
@@ -520,7 +520,7 @@ void SceneGraph_BasicShapesNode_CubeBuffer_Create(Task& task)
 	Allocator_Buffer_Destroy(staging_cube_index_buffer);
 };
 
-void SceneGraph_Create(Task& task)
+void SceneGraph_Create(RendererTask& task)
 {
 	SceneGraph_BasicShapesNode_GraphicsPipeline_Create();
 	SceneGraph_BasicShapesNode_CubeBuffer_Create(task);

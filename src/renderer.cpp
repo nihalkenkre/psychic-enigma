@@ -1,9 +1,5 @@
 #include "renderer.hpp"
 #include "vulkan_objects.hpp"
-#include "graphics_tasks.hpp"
-#include "compute_tasks.hpp"
-#include "transfer_tasks.hpp"
-#include "tasks.hpp"
 #include "renderer_tasks.hpp"
 #include "utils.hpp"
 #include "gui.hpp"
@@ -18,14 +14,6 @@ struct Renderer {
 };
 
 namespace {
-	SDL_AtomicInt is_shutting_down = SDL_AtomicInt(0);
-	SDL_Thread* graphics_th;
-	SDL_Mutex* graphics_mut;
-	SDL_Thread* compute_th;
-	SDL_Mutex* compute_mut;
-	SDL_Thread* transfer_th;
-	SDL_Mutex* transfer_mut;
-
 	Renderer renderer = {};
 	RendererTask renderer_task = {};
 
@@ -34,20 +22,21 @@ namespace {
 	Image final_image = {};
 	Image depth_image = {};
 	VkExtent2D surface_extent = {};
+	VkResult result = VK_SUCCESS;
 }
 
-void Renderer_Create(SDL_Window* window)
+void Renderer_Create(HINSTANCE h_instance, HWND h_wnd)
 {
-	VK_CHECK("volk initialize", volkInitialize());
+	VK_CHECK(volkInitialize());
 
 	Instance_Create();
-	Surface_Create(window);
+	Surface_Create(h_instance, h_wnd);
 	Instance_GetPhysicalDeviceData();
 	Surface_PopulateData();
 	Device_Create();
 	Swapchain_Create();
 	Allocator_Create();
-	GUI_Create(window);
+	GUI_Create(h_wnd);
 
 	surface_extent = Surface_Extent();
 
@@ -78,27 +67,14 @@ void Renderer_Create(SDL_Window* window)
 		"depth image"
 	);
 
-	//GraphicsTask_Create(Swapchain_MaxFramesInFlight(), VkExtent3D{.width = surface_extent.width, .height = surface_extent.height, .depth = 1});
-	//ComputeTask_Create(Swapchain_MaxFramesInFlight());
-	TransferTask_Create(Swapchain_ImageCount() + 2);
-
-	TransferTask_Begin();
-	TransferTask_ChangeImageLayout(color_target.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, VK_ACCESS_2_NONE);
-	TransferTask_ChangeImageLayout(gui_target.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, VK_ACCESS_2_NONE);
-	TransferTask_ChangeImageLayout(final_image.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, VK_ACCESS_2_NONE);
-	TransferTask_ChangeImageLayout(depth_image.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, VK_ACCESS_2_NONE);
-	TransferTask_End();
-	TransferTask_Submit();
-	TransferTask_NextFrame();
-
 	RendererTask_Create(renderer_task, Device_Graphics_Queue(), PhysicalDeviceData_GraphicsQueueFamilyIndex(), Swapchain_ImageCount() + 5, "renderer task");
 	RendererTask_AddImages_Create();
 	//SceneGraph_Create(renderer_task);
 }
 
-void Renderer_OnWindowResized()
+void Renderer_OnWindowResized(int width, int height)
 {
-	VK_CHECK("device wait idle", vkDeviceWaitIdle(Device_Device()));
+	VK_CHECK(vkDeviceWaitIdle(Device_Device()));
 
 	const VkSemaphore semaphores[] = {
 		RendererTask_Semaphore(renderer_task),
@@ -117,7 +93,7 @@ void Renderer_OnWindowResized()
 		}
 	};
 
-	VK_CHECK("wait semaphores", vkWaitSemaphores(Device_Device(), wait_infos, UINT64_MAX));
+	VK_CHECK(vkWaitSemaphores(Device_Device(), wait_infos, UINT64_MAX));
 
 	Swapchain_Destroy();
 	Surface_PopulateData();
@@ -158,97 +134,6 @@ void Renderer_OnWindowResized()
 	);
 }
 
-void Renderer_SetShuttingDown()
-{
-	SDL_SetAtomicInt(&is_shutting_down, 1);
-}
-
-static int GraphicsThread(void* ptr)
-{
-	srand(static_cast<uint32_t>(time(nullptr)) + static_cast<uint32_t>(SDL_GetThreadID(graphics_th)));
-	while (SDL_GetAtomicInt(&is_shutting_down) != 1)
-	{
-		GraphicsTask_Begin();
-		GraphicsTask_BeginRenderPass({ color_target }, VkRect2D{ .extent = Surface_Extent() });
-		GraphicsTask_EndRenderPass();
-		GraphicsTask_BeginGUIRenderPass(gui_target, VkRect2D{ .extent = Surface_Extent() });
-		GraphicsTask_RenderGUI();
-		GraphicsTask_EndGUIRenderPass();
-		GraphicsTask_BlitImageToSwapchain(final_image.image, VK_IMAGE_LAYOUT_GENERAL);
-		GraphicsTask_End();
-
-		SDL_LockMutex(graphics_mut);
-		GraphicsTask_Submit();
-		SDL_UnlockMutex(graphics_mut);
-
-		SDL_LockMutex(graphics_mut);
-		GraphicsTask_Present();
-		SDL_UnlockMutex(graphics_mut);
-
-		GraphicsTask_NextFrame();
-		Swapchain_NextFrame();
-
-		SDL_Delay(16);
-	}
-
-	return 0;
-}
-
-static int ComputeThread(void* ptr)
-{
-	while (SDL_GetAtomicInt(&is_shutting_down) != 1)
-	{
-		ComputeTask_Begin();
-		ComputeTask_AddImages({ color_target }, gui_target, final_image);
-		ComputeTask_End();
-
-		SDL_LockMutex(compute_mut);
-		ComputeTask_Submit();
-		SDL_UnlockMutex(compute_mut);
-
-		ComputeTask_NextFrame();
-
-		SDL_Delay(16);
-	}
-
-	return 0;
-}
-
-static int TransferThread(void* ptr)
-{
-	while (SDL_GetAtomicInt(&is_shutting_down) != 1)
-	{
-		TransferTask_Begin();
-		TransferTask_End();
-
-		SDL_LockMutex(transfer_mut);
-		TransferTask_Submit();
-		SDL_UnlockMutex(transfer_mut);
-
-		TransferTask_NextFrame();
-
-		SDL_Delay(16);
-	}
-
-	return 0;
-}
-
-void Renderer_StartJobs()
-{
-	graphics_mut = SDL_CreateMutex();
-	compute_mut = SDL_CreateMutex();
-	transfer_mut = SDL_CreateMutex();
-
-	graphics_th = SDL_CreateThread(GraphicsThread, "Graphics Thread", nullptr);
-	compute_th = SDL_CreateThread(ComputeThread, "Compute Thread", nullptr);
-	transfer_th = SDL_CreateThread(TransferThread, "Transfer Thread", nullptr);
-}
-
-void Renderer_Event(SDL_Event* event)
-{
-	GUI_Event(event);
-}
-
 void Renderer_Render()
 {
 	RendererTask_Begin(renderer_task);
@@ -262,13 +147,6 @@ void Renderer_Render()
 	RendererTask_BlitImageToSwapchain(renderer_task, final_image.image, VK_IMAGE_LAYOUT_GENERAL);
 	RendererTask_End(renderer_task);
 
-	const VkSemaphoreSubmitInfo wait_sem_info = {
-		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-		.semaphore = TransferTask_Semaphore(),
-		.value = TransferTask_SemaphoreValue(),
-		.stageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
-	};
-
 	RendererTask_Submit(renderer_task, {}, {});
 	RendererTask_Present(renderer_task);
 
@@ -278,15 +156,7 @@ void Renderer_Render()
 
 void Renderer_Destroy()
 {
-	SDL_WaitThread(transfer_th, nullptr);
-	SDL_WaitThread(compute_th, nullptr);
-	SDL_WaitThread(graphics_th, nullptr);
-
-	SDL_DestroyMutex(transfer_mut);
-	SDL_DestroyMutex(compute_mut);
-	SDL_DestroyMutex(graphics_mut);
-
-	VK_CHECK("wait device", vkDeviceWaitIdle(Device_Device()));
+	VK_CHECK(vkDeviceWaitIdle(Device_Device()));
 
 	Allocator_Image_Destroy(depth_image);
 	Allocator_Image_Destroy(final_image);
@@ -295,9 +165,6 @@ void Renderer_Destroy()
 
 	RendererTask_AddImages_Destroy();
 	RendererTask_Destroy(renderer_task);
-	TransferTask_Destroy();
-	//ComputeTask_Destroy();
-	//GraphicsTask_Destroy();
 
 	//SceneGraph_Destroy();
 

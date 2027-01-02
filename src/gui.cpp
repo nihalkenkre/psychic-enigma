@@ -6,10 +6,9 @@
 #include <volk.h>
 #include <imgui.h>
 #include <imgui_impl_vulkan.h>
+#include <imgui_impl_win32.h>
 #include <ImGuiFileDialog.h>
 #include <imnodes.h>
-#include <imgui_impl_sdl3.h>
-#include <SDL3/SDL_vulkan.h>
 
 
 namespace {
@@ -20,7 +19,7 @@ namespace {
 	VkDescriptorPool descriptor_pool = VK_NULL_HANDLE;
 }
 
-void GUI_Create(SDL_Window* window)
+void GUI_Create(HWND h_wnd)
 {
 	const VkDescriptorPoolSize pool_sizes[] =
 	{
@@ -45,7 +44,8 @@ void GUI_Create(SDL_Window* window)
 		.pPoolSizes = pool_sizes,
 	};
 
-	VK_CHECK("create imgui desc pool", vkCreateDescriptorPool(Device_Device(), &pool_info, nullptr, &descriptor_pool));
+	VkResult result = VK_SUCCESS;
+	VK_CHECK(vkCreateDescriptorPool(Device_Device(), &pool_info, nullptr, &descriptor_pool));
 
 	ImGui::CreateContext();
 	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
@@ -74,19 +74,14 @@ void GUI_Create(SDL_Window* window)
 		.UseDynamicRendering = true,
 	};
 
-	SDL_CHECK(ImGui_ImplVulkan_Init(&imgui_init_info));
-	SDL_CHECK(ImGui_ImplSDL3_InitForVulkan(window));
-}
-
-void GUI_Event(SDL_Event* event)
-{
-	ImGui_ImplSDL3_ProcessEvent(event);
+	ImGui_ImplVulkan_Init(&imgui_init_info);
+	ImGui_ImplWin32_Init(h_wnd);
 }
 
 void GUI_Render(VkCommandBuffer cmd_buff)
 {
 	ImGui_ImplVulkan_NewFrame();
-	ImGui_ImplSDL3_NewFrame();
+	ImGui_ImplWin32_NewFrame();
 	ImGui::NewFrame();
 
 	if (ImGui::BeginMainMenuBar())
@@ -163,7 +158,7 @@ void GUI_Render(VkCommandBuffer cmd_buff)
 
 void GUI_Destroy()
 {
-	ImGui_ImplSDL3_Shutdown();
+	ImGui_ImplWin32_Shutdown();
 	ImGui_ImplVulkan_Shutdown();
 	ImNodes::DestroyContext();
 	ImGui::DestroyContext();

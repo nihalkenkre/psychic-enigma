@@ -5,17 +5,10 @@
 #include <cgltf.h>
 #include <cglm/cglm.h>
 
-#define SDL_CHECK(result)                \
-    if (!result)                         \
-    {                                    \
-        SDL_Log("%s\n", SDL_GetError()); \
-    }
-
-#define VK_CHECK(action, result)           \
-    if (result != VK_SUCCESS)              \
-    {                                      \
-        printf("%s %d\n", action, result); \
-    }
+#define VK_CHECK(expr) \
+    result = expr; \
+    if (result != VK_SUCCESS) \
+        printf("%s failed with %x at %s:%d\n", #expr, result, __FILE__, __LINE__);
 
 enum EDescriptorMode
 {

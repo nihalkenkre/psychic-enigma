@@ -1,6 +1,5 @@
 #include "vulkan_objects.hpp"
 #include <vector>
-#include <SDL3\SDL_vulkan.h>
 #include <vk_mem_alloc.h>
 
 #include "utils.hpp"
@@ -59,14 +58,14 @@ namespace {
 	VmaAllocator allocator = VK_NULL_HANDLE;
 
 	constexpr uint32_t EXTRA_FRAMES_IN_FLIGHT = 2;
+	VkResult result = VK_SUCCESS;
 }
 
 void Instance_Create()
 {
-	Uint32 extensions_count = 0;
-	auto extensions = SDL_Vulkan_GetInstanceExtensions(&extensions_count);
-
-	std::vector<const char*> more_exts = {
+	std::vector<const char*> extensions = {
+		VK_KHR_SURFACE_EXTENSION_NAME,
+		VK_KHR_WIN32_SURFACE_EXTENSION_NAME,
 		VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME,
 #ifdef _DEBUG
 		VK_EXT_DEBUG_UTILS_EXTENSION_NAME
@@ -75,22 +74,13 @@ void Instance_Create()
 
 	vk_api_version = VK_API_VERSION_1_4;
 
-	std::vector<const char*> all_extensions;
-	all_extensions.reserve(extensions_count);
-	for (uint32_t ec = 0; ec < extensions_count; ++ec)
-	{
-		all_extensions.push_back(extensions[ec]);
-	}
-
-	all_extensions.append_range(more_exts);
-
 	uint32_t property_count = 0;
-	VK_CHECK("enumerate instance extensions", vkEnumerateInstanceExtensionProperties(nullptr, &property_count, nullptr));
+	VK_CHECK(vkEnumerateInstanceExtensionProperties(nullptr, &property_count, nullptr));
 
 	std::vector<VkExtensionProperties> props(property_count);
-	VK_CHECK("enumerate instance extensions", vkEnumerateInstanceExtensionProperties(nullptr, &property_count, props.data()));
+	VK_CHECK(vkEnumerateInstanceExtensionProperties(nullptr, &property_count, props.data()));
 
-	for (auto const& req_ext_name : all_extensions)
+	for (auto const& req_ext_name : extensions)
 	{
 		auto it = std::find_if(props.begin(), props.end(), [&](const VkExtensionProperties prop)
 			{ return (std::strcmp(prop.extensionName, req_ext_name) == 0); });
@@ -113,11 +103,11 @@ void Instance_Create()
 	const VkInstanceCreateInfo create_info = {
 		.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
 		.pApplicationInfo = &app_info,
-		.enabledExtensionCount = static_cast<uint32_t>(all_extensions.size()),
-		.ppEnabledExtensionNames = all_extensions.data(),
+		.enabledExtensionCount = static_cast<uint32_t>(extensions.size()),
+		.ppEnabledExtensionNames = extensions.data(),
 	};
 
-	VK_CHECK("create instance", vkCreateInstance(&create_info, nullptr, &instance));
+	VK_CHECK(vkCreateInstance(&create_info, nullptr, &instance));
 
 	volkLoadInstance(instance);
 }
@@ -130,10 +120,10 @@ VkInstance Instance_Instance()
 void Instance_GetPhysicalDeviceData()
 {
 	uint32_t physical_device_count = 0;
-	VK_CHECK("enumerate physical devices", vkEnumeratePhysicalDevices(instance, &physical_device_count, nullptr));
+	VK_CHECK(vkEnumeratePhysicalDevices(instance, &physical_device_count, nullptr));
 
 	std::vector<VkPhysicalDevice> physical_devices(physical_device_count);
-	VK_CHECK("enumerate physical devices", vkEnumeratePhysicalDevices(instance, &physical_device_count, physical_devices.data()));
+	VK_CHECK(vkEnumeratePhysicalDevices(instance, &physical_device_count, physical_devices.data()));
 
 	physical_device_data.desc_heap_props.pNext = &physical_device_data.desc_buff_props;
 	physical_device_data.props.pNext = &physical_device_data.desc_heap_props;
@@ -157,7 +147,6 @@ void Instance_GetPhysicalDeviceData()
 				vkGetPhysicalDeviceSurfaceSupportKHR(physical_device, q, surface_data.surface, &is_supported);
 
 				if (is_supported &&
-					SDL_Vulkan_GetPresentationSupport(instance, physical_device, q) &&
 					q_fly_props[q].queueFamilyProperties.queueFlags & VK_QUEUE_GRAPHICS_BIT)
 				{
 					physical_device_data.physical_device = physical_device;
@@ -257,19 +246,25 @@ VkPhysicalDeviceDescriptorBufferPropertiesEXT PhysicalDeviceData_DescBufferProps
 	return physical_device_data.desc_buff_props;
 }
 
-void Surface_Create(SDL_Window* window)
+void Surface_Create(HINSTANCE h_instance, HWND h_wnd)
 {
-	SDL_CHECK(SDL_Vulkan_CreateSurface(window, instance, nullptr, &surface_data.surface));
+	const VkWin32SurfaceCreateInfoKHR create_info = {
+		.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR,
+		.hinstance = h_instance,
+		.hwnd = h_wnd,
+	};
+
+	VK_CHECK(vkCreateWin32SurfaceKHR(instance, &create_info, nullptr, &surface_data.surface));
 }
 
 void Surface_PopulateData()
 {
 	{
 		uint32_t surf_forms_count = 0;
-		VK_CHECK("get surface formats", vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_data.physical_device, surface_data.surface, &surf_forms_count, nullptr));
+		VK_CHECK(vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_data.physical_device, surface_data.surface, &surf_forms_count, nullptr));
 
 		std::vector<VkSurfaceFormatKHR> surf_forms(surf_forms_count);
-		VK_CHECK("get surface formats", vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_data.physical_device, surface_data.surface, &surf_forms_count, surf_forms.data()));
+		VK_CHECK(vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_data.physical_device, surface_data.surface, &surf_forms_count, surf_forms.data()));
 
 		auto it = std::find_if(surf_forms.begin(), surf_forms.end(), [](const VkSurfaceFormatKHR frm)
 			{ return (frm.format == VK_FORMAT_R8G8B8A8_SRGB) && (frm.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR); });
@@ -282,10 +277,10 @@ void Surface_PopulateData()
 
 	{
 		uint32_t present_modes_count = 0;
-		VK_CHECK("get present modes", vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device_data.physical_device, surface_data.surface, &present_modes_count, nullptr));
+		VK_CHECK(vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device_data.physical_device, surface_data.surface, &present_modes_count, nullptr));
 
 		std::vector<VkPresentModeKHR> present_modes(present_modes_count);
-		VK_CHECK("get surface formats", vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device_data.physical_device, surface_data.surface, &present_modes_count, present_modes.data()));
+		VK_CHECK(vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device_data.physical_device, surface_data.surface, &present_modes_count, present_modes.data()));
 
 		auto it = std::find_if(present_modes.begin(), present_modes.end(), [](const VkPresentModeKHR mode)
 			{ return mode == VK_PRESENT_MODE_MAILBOX_KHR; });
@@ -301,7 +296,7 @@ void Surface_PopulateData()
 		.surface = surface_data.surface,
 	};
 
-	VK_CHECK("get surface capabilitites", vkGetPhysicalDeviceSurfaceCapabilities2KHR(physical_device_data.physical_device, &surface_info, &surface_data.capabilities));
+	VK_CHECK(vkGetPhysicalDeviceSurfaceCapabilities2KHR(physical_device_data.physical_device, &surface_info, &surface_data.capabilities));
 }
 
 VkExtent2D Surface_Extent()
@@ -316,7 +311,7 @@ uint32_t Surface_MinImageCount()
 
 void Surface_Destroy()
 {
-	SDL_Vulkan_DestroySurface(instance, surface_data.surface, nullptr);
+	vkDestroySurfaceKHR(instance, surface_data.surface, nullptr);
 }
 
 EDescriptorMode descriptor_mode = EDescriptorMode::DescIndex;
@@ -340,10 +335,10 @@ void Device_Create()
 	};
 
 	uint32_t property_count = 0;
-	VK_CHECK("enumerate device extensions", vkEnumerateDeviceExtensionProperties(physical_device_data.physical_device, nullptr, &property_count, nullptr));
+	VK_CHECK(vkEnumerateDeviceExtensionProperties(physical_device_data.physical_device, nullptr, &property_count, nullptr));
 
 	std::vector<VkExtensionProperties> props(property_count);
-	VK_CHECK("enumerate device extensions", vkEnumerateDeviceExtensionProperties(physical_device_data.physical_device, nullptr, &property_count, props.data()));
+	VK_CHECK(vkEnumerateDeviceExtensionProperties(physical_device_data.physical_device, nullptr, &property_count, props.data()));
 
 	for (auto const& req_ext_name : req_ext_names)
 	{
@@ -490,7 +485,7 @@ void Device_Create()
 		.ppEnabledExtensionNames = req_ext_names.data(),
 	};
 
-	VK_CHECK("create device", vkCreateDevice(physical_device_data.physical_device, &create_info, nullptr, &device));
+	VK_CHECK(vkCreateDevice(physical_device_data.physical_device, &create_info, nullptr, &device));
 
 	VkDeviceQueueInfo2 queue_info = {
 		.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_INFO_2,
@@ -577,11 +572,11 @@ void Swapchain_Create()
 		.oldSwapchain = VK_NULL_HANDLE,
 	};
 
-	VK_CHECK("create swapchain", vkCreateSwapchainKHR(device, &create_info, nullptr, &swapchain_data.swapchain));
-	VK_CHECK("get swapchain images", vkGetSwapchainImagesKHR(device, swapchain_data.swapchain, &swapchain_data.image_count, nullptr));
+	VK_CHECK(vkCreateSwapchainKHR(device, &create_info, nullptr, &swapchain_data.swapchain));
+	VK_CHECK(vkGetSwapchainImagesKHR(device, swapchain_data.swapchain, &swapchain_data.image_count, nullptr));
 
 	swapchain_data.images.resize(swapchain_data.image_count);
-	VK_CHECK("get swapchain images", vkGetSwapchainImagesKHR(device, swapchain_data.swapchain, &swapchain_data.image_count, swapchain_data.images.data()));
+	VK_CHECK(vkGetSwapchainImagesKHR(device, swapchain_data.swapchain, &swapchain_data.image_count, swapchain_data.images.data()));
 
 	VkImageViewCreateInfo image_view_create_info = {
 		.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
@@ -598,7 +593,7 @@ void Swapchain_Create()
 	for (uint32_t i = 0; i < swapchain_data.image_count; ++i)
 	{
 		image_view_create_info.image = swapchain_data.images.at(i);
-		VK_CHECK("create swapchain image view", vkCreateImageView(device, &image_view_create_info, nullptr, &swapchain_data.image_views.at(i)));
+		VK_CHECK(vkCreateImageView(device, &image_view_create_info, nullptr, &swapchain_data.image_views.at(i)));
 	}
 
 	const VkSemaphoreCreateInfo sem_ci = {
@@ -610,8 +605,8 @@ void Swapchain_Create()
 
 	for (uint32_t i = 0; i < swapchain_data.image_count; ++i)
 	{
-		VK_CHECK("create acq sig sem", vkCreateSemaphore(device, &sem_ci, nullptr, swapchain_data.acq_sig_sems.data() + i));
-		VK_CHECK("create prsnt wait sem", vkCreateSemaphore(device, &sem_ci, nullptr, swapchain_data.prsnt_wait_sems.data() + i));
+		VK_CHECK(vkCreateSemaphore(device, &sem_ci, nullptr, swapchain_data.acq_sig_sems.data() + i));
+		VK_CHECK(vkCreateSemaphore(device, &sem_ci, nullptr, swapchain_data.prsnt_wait_sems.data() + i));
 	}
 
 #ifdef _DEBUG
@@ -707,7 +702,7 @@ void Allocator_Create()
 	vmaImportVulkanFunctionsFromVolk(&allocator_create_info, &vk_funcs_ptr);
 	allocator_create_info.pVulkanFunctions = &vk_funcs_ptr;
 
-	VK_CHECK("create allocator", vmaCreateAllocator(&allocator_create_info, &allocator));
+	VK_CHECK(vmaCreateAllocator(&allocator_create_info, &allocator));
 }
 
 Image Allocator_Image_Create(const VkFormat format, const VkExtent3D& extent, const VkImageUsageFlags usage, const std::string& name)
@@ -731,7 +726,7 @@ Image Allocator_Image_Create(const VkFormat format, const VkExtent3D& extent, co
 	};
 	const VmaAllocationCreateInfo allocation_create_info = { .usage = VMA_MEMORY_USAGE_AUTO };
 
-	VK_CHECK("create image", vmaCreateImage(allocator, &image_create_info, &allocation_create_info, &image.image, &image.allocation, &image.allocation_info.allocationInfo));
+	VK_CHECK(vmaCreateImage(allocator, &image_create_info, &allocation_create_info, &image.image, &image.allocation, &image.allocation_info.allocationInfo));
 
 	VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT;
 
@@ -758,13 +753,13 @@ Image Allocator_Image_Create(const VkFormat format, const VkExtent3D& extent, co
 		},
 	};
 
-	VK_CHECK("create image view", vkCreateImageView(device, &image_view_create_info, nullptr, &image.image_view));
+	VK_CHECK(vkCreateImageView(device, &image_view_create_info, nullptr, &image.image_view));
 
 	const VkSamplerCreateInfo sampler_create_info = {
 		.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
 	};
 
-	VK_CHECK("create sampler", vkCreateSampler(device, &sampler_create_info, nullptr, &image.sampler));
+	VK_CHECK(vkCreateSampler(device, &sampler_create_info, nullptr, &image.sampler));
 
 	if (
 		format != VK_FORMAT_D32_SFLOAT &&
@@ -810,7 +805,7 @@ Image Allocator_Image_Create(const VkFormat format, const VkExtent3D& extent, co
 				.size = image.descriptor.size(),
 			};
 
-			VK_CHECK("writing heap desc", vkWriteResourceDescriptorsEXT(device, 1, &resource_desc_info, &host_addr));
+			VK_CHECK(vkWriteResourceDescriptorsEXT(device, 1, &resource_desc_info, &host_addr));
 		}
 		else if (descriptor_mode == EDescriptorMode::DescBuffer)
 		{
@@ -882,7 +877,7 @@ Buffer Allocator_Buffer_Create(const VkDeviceSize size, const VkBufferUsageFlags
 		.usage = VMA_MEMORY_USAGE_AUTO,
 	};
 
-	VK_CHECK("create buffer", vmaCreateBuffer(allocator, &buffer_create_info, &allocation_create_info, &buffer.buffer, &buffer.allocation, &buffer.allocation_info.allocationInfo));
+	VK_CHECK(vmaCreateBuffer(allocator, &buffer_create_info, &allocation_create_info, &buffer.buffer, &buffer.allocation, &buffer.allocation_info.allocationInfo));
 
 	const VkBufferDeviceAddressInfo addr_info = {
 		.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO,
@@ -911,24 +906,41 @@ void Allocator_Destroy()
 	vmaDestroyAllocator(allocator);
 }
 
+#include <shlwapi.h>
+#pragma comment(lib, "shlwapi.lib")
+
 VkShaderModule ShaderModule_Create(const std::string& path)
 {
 	VkShaderModule shader_module = VK_NULL_HANDLE;
-	
-	const std::string full_shader_path = std::string(SDL_GetBasePath()).append(path);
-	
-	SDL_IOStream* io_stream = SDL_IOFromFile(full_shader_path.c_str(), "rb");
-	size_t code_size = 0;
-	uint32_t* code = static_cast<uint32_t*>(SDL_LoadFile_IO(io_stream, &code_size, true));
-	
+	char exe_path[MAX_PATH];
+	GetModuleFileNameA(GetModuleHandleA(nullptr), exe_path, MAX_PATH);
+	PathRemoveFileSpecA(exe_path);
+	const std::string shader_path = std::string(exe_path).append(path);
+
+	FILE* fp = fopen(shader_path.c_str(), "rb");
+
+	if (fp == nullptr)
+	{
+		printf("Could not read %s\n", shader_path.c_str());
+		return shader_module;
+	}
+
+	fseek(fp, 0, SEEK_END);
+	long size = ftell(fp);
+	rewind(fp);
+
+	std::vector<char> code(size);
+	fread(code.data(), 1, size, fp);
+
 	const VkShaderModuleCreateInfo create_info = {
-		.sType =  VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-		.codeSize = code_size,
-		.pCode = code,
+		.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+		.codeSize = static_cast<size_t>(code.size()),
+		.pCode = reinterpret_cast<uint32_t*>(code.data()),
 	};
-	
-	VK_CHECK("create shader module", vkCreateShaderModule(device, &create_info, nullptr, &shader_module));
-	SDL_free(code);
+
+	VK_CHECK(vkCreateShaderModule(device, &create_info, nullptr, &shader_module));
+	fclose(fp);
+	code.clear();
 	
 	return shader_module;
 }

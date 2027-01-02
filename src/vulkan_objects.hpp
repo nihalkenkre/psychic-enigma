@@ -1,7 +1,6 @@
 #pragma once
 
 #include <volk.h>
-#include <SDL3/SDL.h>
 #include <vk_mem_alloc.h>
 #include <vector>
 #include <string>
@@ -37,7 +36,7 @@ uint32_t PhysicalDeviceData_TransferQueueFamilyIndex();
 VkPhysicalDeviceDescriptorHeapPropertiesEXT PhysicalDeviceData_DescHeapProps();
 VkPhysicalDeviceDescriptorBufferPropertiesEXT PhysicalDeviceData_DescBufferProps();
 
-void Surface_Create(SDL_Window* window);
+void Surface_Create(HINSTANCE h_instance, HWND h_wnd);
 void Surface_PopulateData();
 VkExtent2D Surface_Extent();
 uint32_t Surface_MinImageCount();

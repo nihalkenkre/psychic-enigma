@@ -93,6 +93,7 @@ namespace
 
 	AddImages add_images = {};
 	BasicShapesNode basic_shapes_node = {};
+	VkResult result = VK_SUCCESS;
 }
 
 void RendererTask_Create(RendererTask& task, VkQueue queue, const uint32_t queue_family_index, const uint32_t max_frames_in_flight, const std::string& name)
@@ -121,7 +122,7 @@ void RendererTask_Create(RendererTask& task, VkQueue queue, const uint32_t queue
 		.queueFamilyIndex = queue_family_index,
 	};
 
-	VK_CHECK("create command pool", vkCreateCommandPool(device, &cmd_pool_ci, nullptr, &task.command_pool));
+	VK_CHECK(vkCreateCommandPool(device, &cmd_pool_ci, nullptr, &task.command_pool));
 
 #ifdef _DEBUG
 	Utils_SetObjectName(device, VK_OBJECT_TYPE_COMMAND_POOL, reinterpret_cast<uint64_t>(task.command_pool), name + " command pool");
@@ -140,40 +141,25 @@ void RendererTask_Create(RendererTask& task, VkQueue queue, const uint32_t queue
 		.commandBufferCount = task.max_frames_in_flight,
 	};
 
-	VK_CHECK("allocate command buffers", vkAllocateCommandBuffers(device, &allocate_info, task.command_buffers.data()));
+	VK_CHECK(vkAllocateCommandBuffers(device, &allocate_info, task.command_buffers.data()));
 
 	for (uint32_t i = 0; i < task.max_frames_in_flight; ++i)
 	{
-		VK_CHECK("create semaphore", vkCreateSemaphore(device, &sem_ci, nullptr, task.semaphores.data() + i));
+		VK_CHECK(vkCreateSemaphore(device, &sem_ci, nullptr, task.semaphores.data() + i));
 
 #ifdef _DEBUG
 		Utils_SetObjectName(device, VK_OBJECT_TYPE_SEMAPHORE, reinterpret_cast<uint64_t>(task.semaphores.at(i)), name + " semaphore " + std::to_string(i));
 		Utils_SetObjectName(device, VK_OBJECT_TYPE_COMMAND_BUFFER, reinterpret_cast<uint64_t>(task.command_buffers.at(i)), name + " command buffer " + std::to_string(i));
 #endif
 		sem_sig_info.semaphore = task.semaphores.at(i);
-		VK_CHECK("signal semaphore", vkSignalSemaphore(device, &sem_sig_info));
+		VK_CHECK(vkSignalSemaphore(device, &sem_sig_info));
 	}
 }
 
 void RendererTask_AddImages_Create()
 {
 	const VkDevice device = Device_Device();
-	VkShaderModule shader_module = VK_NULL_HANDLE;
-
-	const std::string shader_path = std::string(SDL_GetBasePath()).append("shaders\\glsl\\add_images.comp.glsl.spv");
-
-	SDL_IOStream* io_stream = SDL_IOFromFile(shader_path.c_str(), "rb");
-	size_t code_size = 0;
-	uint32_t* code = static_cast<uint32_t*>(SDL_LoadFile_IO(io_stream, &code_size, true));
-
-	const VkShaderModuleCreateInfo create_info = {
-		.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-		.codeSize = static_cast<size_t>(code_size),
-		.pCode = code,
-	};
-
-	VK_CHECK("create add images shader module", vkCreateShaderModule(device, &create_info, nullptr, &shader_module));
-	SDL_free(code);
+	VkShaderModule shader_module = ShaderModule_Create("\\shaders\\glsl\\add_images.comp.glsl.spv");
 
 	const VkPipelineShaderStageCreateInfo stage_create_info = {
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -195,7 +181,7 @@ void RendererTask_AddImages_Create()
 	{
 		VkPhysicalDeviceDescriptorHeapPropertiesEXT desc_heap_props = PhysicalDeviceData_DescHeapProps();
 		VkDeviceSize desc_size = ALIGNED_SIZE(desc_heap_props.imageDescriptorSize, desc_heap_props.imageDescriptorAlignment);
-		VkDeviceSize total_heap_size = max(
+		VkDeviceSize total_heap_size = std::max(
 			ALIGNED_SIZE(desc_heap_props.imageDescriptorSize, desc_heap_props.imageDescriptorAlignment) * add_images.max_color_targets,
 			desc_heap_props.minResourceHeapReservedRange
 		);
@@ -209,7 +195,7 @@ void RendererTask_AddImages_Create()
 		pipeline_create_flags.flags = VK_PIPELINE_CREATE_2_DESCRIPTOR_HEAP_BIT_EXT;
 		pipeline_create_info.pNext = &pipeline_create_flags;
 
-		VK_CHECK("create AddImages pipeline", vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr, &add_images.pipeline));
+		VK_CHECK(vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr, &add_images.pipeline));
 	}
 	else if (descriptor_mode == EDescriptorMode::DescBuffer)
 	{
@@ -250,7 +236,7 @@ void RendererTask_AddImages_Create()
 			.pBindings = bindings,
 		};
 
-		VK_CHECK("create add images desc set layout", vkCreateDescriptorSetLayout(device, &dsl_ci, nullptr, &add_images.desc_buffer.desc_set_layout));
+		VK_CHECK(vkCreateDescriptorSetLayout(device, &dsl_ci, nullptr, &add_images.desc_buffer.desc_set_layout));
 
 		constexpr VkPushConstantRange pc_rng = {
 			.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
@@ -264,12 +250,12 @@ void RendererTask_AddImages_Create()
 			.pushConstantRangeCount = 1,
 			.pPushConstantRanges = &pc_rng,
 		};
-		VK_CHECK("create add images pipeline layout", vkCreatePipelineLayout(device, &pl_ci, nullptr, &add_images.desc_buffer.pipeline_layout));
+		VK_CHECK(vkCreatePipelineLayout(device, &pl_ci, nullptr, &add_images.desc_buffer.pipeline_layout));
 
 		pipeline_create_flags.flags = VK_PIPELINE_CREATE_2_DESCRIPTOR_BUFFER_BIT_EXT;
 		pipeline_create_info.pNext = &pipeline_create_flags;
 		pipeline_create_info.layout = add_images.desc_buffer.pipeline_layout;
-		VK_CHECK("create add images pipeline", vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr, &add_images.pipeline));
+		VK_CHECK(vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr, &add_images.pipeline));
 
 		VkDeviceSize desc_set_layout_size = 0;
 		vkGetDescriptorSetLayoutSizeEXT(device, add_images.desc_buffer.desc_set_layout, &desc_set_layout_size);
@@ -327,14 +313,14 @@ void RendererTask_Begin(RendererTask& task)
 		.pValues = &value,
 	};
 
-	VK_CHECK("wait semaphores", vkWaitSemaphores(Device_Device(), &wait_info, UINT64_MAX));
+	VK_CHECK(vkWaitSemaphores(Device_Device(), &wait_info, UINT64_MAX));
 
 	constexpr VkCommandBufferBeginInfo begin_info = {
 		.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
 		.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
 	};
 
-	VK_CHECK("start task", vkBeginCommandBuffer(RendererTask_CommandBuffer(task), &begin_info));
+	VK_CHECK(vkBeginCommandBuffer(RendererTask_CommandBuffer(task), &begin_info));
 }
 
 void RendererTask_BeginRenderPass(const RendererTask& task, const std::vector<Image>& color_targets, const Image& depth_target, const VkRect2D render_area)
@@ -551,7 +537,7 @@ void RendererTask_AddImages(const RendererTask& task, const std::vector<Image>& 
 				.address = add_images.desc_heap.buffer.device_address,
 				.size = add_images.desc_heap.buffer.allocation_info.allocationInfo.size,
 			},
-			.reservedRangeSize = max(add_images.desc_heap.buffer.allocation_info.allocationInfo.size, PhysicalDeviceData_DescHeapProps().minResourceHeapReservedRange)
+			.reservedRangeSize = std::max(add_images.desc_heap.buffer.allocation_info.allocationInfo.size, PhysicalDeviceData_DescHeapProps().minResourceHeapReservedRange)
 		};
 
 		const VkPushDataInfoEXT push_data = {
@@ -632,7 +618,7 @@ void RendererTask_BlitImageToSwapchain(const RendererTask& task, const VkImage s
 	};
 
 	uint32_t acq_image_index = 0;
-	VK_CHECK("acq next image index", vkAcquireNextImage2KHR(Device_Device(), &acq_info, &acq_image_index));
+	VK_CHECK(vkAcquireNextImage2KHR(Device_Device(), &acq_info, &acq_image_index));
 
 	Swapchain_SetAcqImageIndex(acq_image_index);
 
@@ -743,8 +729,7 @@ void RendererTask_End(const RendererTask& task)
 		VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
 		VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, 0
 	);
-
-	VK_CHECK("end task", vkEndCommandBuffer(RendererTask_CommandBuffer(task)));
+	VK_CHECK(vkEndCommandBuffer(RendererTask_CommandBuffer(task)));
 }
 
 void RendererTask_Submit(RendererTask& task, std::vector<VkSemaphoreSubmitInfo> wait_sem_infos, std::vector<VkSemaphoreSubmitInfo> sig_sem_infos)
@@ -773,21 +758,21 @@ void RendererTask_Submit(RendererTask& task, std::vector<VkSemaphoreSubmitInfo> 
 		}
 	};
 
-	 sig_sem_infos.push_back(
-	 	{
-	 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-	 		.semaphore = RendererTask_Semaphore(task),
-	 		.value = RendererTask_SemaphoreValue(task) + 1,
-	 		.stageMask = VK_PIPELINE_STAGE_2_BLIT_BIT,
-	 	}
-	 	);
-	 sig_sem_infos.push_back(
-	 	{
-	 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-	 		.semaphore = Swapchain_PrsntWaitSem(),
-	 		.stageMask = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
-	 	}
-	 	);
+	sig_sem_infos.push_back(
+		{
+			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+			.semaphore = RendererTask_Semaphore(task),
+			.value = RendererTask_SemaphoreValue(task) + 1,
+			.stageMask = VK_PIPELINE_STAGE_2_BLIT_BIT,
+		}
+		);
+	sig_sem_infos.push_back(
+		{
+			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+			.semaphore = Swapchain_PrsntWaitSem(),
+			.stageMask = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
+		}
+		);
 
 	const VkSubmitInfo2 submit_infos[] = {
 		{
@@ -801,7 +786,7 @@ void RendererTask_Submit(RendererTask& task, std::vector<VkSemaphoreSubmitInfo> 
 		},
 	};
 
-	VK_CHECK("queue submit", vkQueueSubmit2(task.queue, _countof(submit_infos), submit_infos, VK_NULL_HANDLE));
+	VK_CHECK(vkQueueSubmit2(task.queue, _countof(submit_infos), submit_infos, VK_NULL_HANDLE));
 }
 
 void RendererTask_Present(RendererTask& task)
@@ -816,7 +801,7 @@ void RendererTask_Present(RendererTask& task)
 		.pValues = &semaphore_value,
 	};
 
-	VK_CHECK("wait semaphores", vkWaitSemaphores(Device_Device(), &wait_info, UINT64_MAX));
+	VK_CHECK(vkWaitSemaphores(Device_Device(), &wait_info, UINT64_MAX));
 
 	VkSemaphore prsnt_wait_sem = Swapchain_PrsntWaitSem();
 	VkSwapchainKHR swapchain = Swapchain_Swapchain();
@@ -832,7 +817,7 @@ void RendererTask_Present(RendererTask& task)
 		.pImageIndices = &acq_image_index,
 	};
 
-	VK_CHECK("queue present", vkQueuePresentKHR(task.queue, &present_info));
+	VK_CHECK(vkQueuePresentKHR(task.queue, &present_info));
 }
 
 void RendererTask_NextFrame(RendererTask& task)

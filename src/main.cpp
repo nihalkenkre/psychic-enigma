@@ -1,59 +1,85 @@
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>
+#include <Windows.h>
+#include <windowsx.h>
+#include <imgui.h>
 
 #include "utils.hpp"
 #include "renderer.hpp"
 
-static SDL_Window* window = nullptr;
 
-SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+LRESULT WndProc(HWND h_wnd, UINT msg, WPARAM w_param, LPARAM l_param)
 {
-	SDL_CHECK(SDL_Init(SDL_INIT_VIDEO));
+	if (ImGui_ImplWin32_WndProcHandler(h_wnd, msg, w_param, l_param))
+		return TRUE;
 
-	window = SDL_CreateWindow("Psychic-Enigma", 1280, 720, SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE);
+	switch (msg)
+	{
+	case WM_QUIT:
+	case WM_CLOSE:
+	case WM_DESTROY:
+		PostQuitMessage(0);
+		return FALSE;
 
-	SDL_CHECK(SDL_ShowWindow(window));
+	case WM_MOUSEMOVE:
+		return FALSE;
 
-	Renderer_Create(window);
-	//Renderer_StartJobs();
+	case WM_PAINT:
+		Renderer_Render();
+		return FALSE;
 
-	return SDL_APP_CONTINUE;
+	case WM_SIZE:
+		Renderer_OnWindowResized(LOWORD(l_param), HIWORD(l_param));
+		return FALSE;
+	}
+
+	return DefWindowProcA(h_wnd, msg, w_param, l_param);
 }
 
-SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
+int main(int argc, char** argv)
 {
-	if (event->type == SDL_EVENT_QUIT)
+	HINSTANCE h_instance = GetModuleHandleA(nullptr);
+
+	const WNDCLASS wc = {
+		.style = CS_CLASSDC,
+		.lpfnWndProc = WndProc,
+		.hInstance = h_instance,
+		.hIcon = nullptr,
+		.hCursor = nullptr,
+		.lpszClassName = "Cuddly-Guacamole"
+	};
+
+	if (!RegisterClassA(&wc))
 	{
-		Renderer_SetShuttingDown();
-		return SDL_APP_SUCCESS;
+		printf("RegisterClassA failed with %d\n", GetLastError());
+		return 1;
 	}
 
-	if (SDL_GetWindowFlags(window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN | SDL_WINDOW_OCCLUDED))
+	HWND h_wnd = CreateWindowA(wc.lpszClassName, "Cuddly-Guacamole", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 1280, 720, nullptr, nullptr, h_instance, nullptr);
+
+	if (!h_wnd)
 	{
-		return SDL_APP_CONTINUE;
+		printf("CreateWindowA failed with %x\n", GetLastError());
+		return 1;
 	}
 
-	if (event->type == SDL_EVENT_WINDOW_RESIZED)
+	Renderer_Create(h_instance, h_wnd);
+
+	ShowWindow(h_wnd, SW_SHOWDEFAULT);
+	UpdateWindow(h_wnd);
+
+	MSG msg = {};
+	while (GetMessageA(&msg, 0, 0, 0))
 	{
-		Renderer_OnWindowResized();
-	}
-	else
-	{
-		Renderer_Event(event);
+		TranslateMessage(&msg);
+		DispatchMessageA(&msg);
 	}
 
-	return SDL_APP_CONTINUE;
-}
-
-SDL_AppResult SDL_AppIterate(void* appstate)
-{
-	Renderer_Render();
-	return SDL_APP_CONTINUE;
-}
-
-void SDL_AppQuit(void* appstate, SDL_AppResult result)
-{
 	Renderer_Destroy();
-	SDL_DestroyWindow(window);
+
+	DestroyWindow(h_wnd);
+	UnregisterClassA(wc.lpszClassName, h_instance);
+
+	return 0;
 }
 

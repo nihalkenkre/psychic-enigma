@@ -1,6 +1,10 @@
 #include "utils.hpp"
 
 
+namespace {
+	VkResult result = VK_SUCCESS;
+}
+
 void Utils_SetObjectName(VkDevice device, VkObjectType type, uint64_t handle, const std::string& name)
 {
 	const VkDebugUtilsObjectNameInfoEXT name_info = {
@@ -10,7 +14,7 @@ void Utils_SetObjectName(VkDevice device, VkObjectType type, uint64_t handle, co
 		.pObjectName = name.c_str(),
 	};
 
-	VK_CHECK("setting name", vkSetDebugUtilsObjectNameEXT(device, &name_info));
+	VK_CHECK(vkSetDebugUtilsObjectNameEXT(device, &name_info));
 }
 
 void Utils_GetTransformForGLTFNode(const cgltf_node* node, mat4 xform)
